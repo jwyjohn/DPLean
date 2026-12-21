@@ -2,7 +2,7 @@
 
 DPLean 是一个 Lean 4 库。它研究"带差分隐私的大语言模型训练"。库里的每一条定理都有机器检查的证明。
 
-> **English summary.** DPLean is a Lean 4 + Mathlib library of machine-checked proofs about differentially private (DP) training of language models. Its focus is on privacy units that overlap (record, user or patient, annotator, hospital). It has 65 files and 1201 named theorems, no `sorry`, and no axioms beyond the three standard axioms of Lean. Main contents: (1) machine-checked counterexamples to the "for all ε, δ, T, p, K" statement of Conjecture 1 in Charles et al., *Fine-Tuning Large Language Models with User-Level Differential Privacy* (arXiv:2407.07737v1), and a sufficient condition for the one-step comparison at a fixed noise multiplier; we have not resolved the comparison in the practical parameter range. (2) A framework with a full proof of the Gaussian-DP composition theorem and its tightness, an exact (if and only if) form of amplification by sampling for the mixture experiment, and group-level DP-SGD bounds for several overlapping groupings. (3) Further theorems; most of them formalise known results or direct corollaries, and this README says which. The text below is in simple Chinese.
+> **English summary.** DPLean is a Lean 4 + Mathlib library of machine-checked proofs about differentially private (DP) training of language models. Its focus is on privacy units that overlap (record, user or patient, annotator, hospital). It has 65 files and 1201 named theorems, no `sorry`, and no axioms beyond the three standard axioms of Lean. Main contents: (1) machine-checked counterexamples to the "for all ε, δ, T, p, K" statement of Conjecture 1 in the arXiv preprint of Charles et al., *Fine-Tuning Large Language Models with User-Level Differential Privacy* (arXiv:2407.07737v1; the published IEEE SaTML 2025 version does not contain this conjecture), and a sufficient condition for the one-step comparison at a fixed noise multiplier; we have not resolved the comparison in the practical parameter range. (2) A framework with a full proof of the Gaussian-DP composition theorem and its tightness, an exact (if and only if) form of amplification by sampling for the mixture experiment, and group-level DP-SGD bounds for several overlapping groupings. (3) Further theorems; most of them formalise known results or direct corollaries, and this README says which. The text below is in simple Chinese.
 
 这份文档用简单的句子。每个句子只说一件事。每个术语只定义一次。读者需要大一的微积分和概率论。读者不需要学过 Lean，也不需要学过差分隐私。
 
@@ -14,7 +14,7 @@ DPLean 是一个 Lean 4 库。它研究"带差分隐私的大语言模型训练"
 
 | | 内容 | 我们做了什么，文献里有什么 |
 |---|---|---|
-| 第一类 | 一个公开猜想的反例（第 3 节） | 我们证明了一篇论文的猜想 1 的全称陈述不成立。这次文献检查没有找到这个反例 |
+| 第一类 | 一个预印本里的猜想的反例（第 3 节） | 我们证明了一篇预印本的猜想 1 的全称陈述不成立。这次文献检查没有找到这个反例。请注意：这篇论文的正式版本里没有这个猜想 |
 | 第二类 | 框架和它的核心定理（第 4 节） | 我们用 Lean 证明了一些已知的定理和它们的推论。4.3 节列出了调研没有找到机器检查证明的结果 |
 | 第三类 | 多重分组和后训练的定理（第 5 节） | 大多数是已知结果，或者是已知结果的直接推论。只有几条小的陈述，我们没有在文献里找到 |
 
@@ -89,13 +89,15 @@ Lean 不检查一件事：定理的陈述是不是我们想说的那件事。所
 
 ---
 
-## 3. 第一类：一个公开猜想的反例
+## 3. 第一类：一个预印本里的猜想的反例
 
 代码在 `DPLean/Literature/ElsUls*.lean` 这六个文件里。完整的说明在 [docs/文献对照.md](docs/文献对照.md) 的 4.2 节。
 
 ### 3.1 两种抽样方法
 
 来源是这篇论文：Charles、Ganesh、McKenna、McMahan、Mitchell、Pillutla、Rush，*Fine-Tuning Large Language Models with User-Level Differential Privacy*，arXiv:2407.07737（2024 年）。
+
+这是一篇预印本。它的正式版本发表在 IEEE SaTML 2025。**猜想 1 只在预印本里。正式的版本里没有它。** 3.8 节说明这一点。下面说"论文"的时候，意思是这篇预印本。
 
 论文研究用户级的 DP：隐私单位是一个用户。相邻的两个数据集相差一个用户。设每个用户有 `K` 个样本。论文比较两种方法。
 
@@ -221,11 +223,12 @@ theorem conjecture_one_fails_steps_nondegenerate {K T : ℕ} (hK : 2 ≤ K) (hT 
 4. 对反例 A 和 B 的一个解释：ELS 抽到用户的概率更大（3.4 节）。
 5. 三类反例和 3.6 节的充分条件都有 Lean 证明。数值的例子是另外算的，Lean 没有检查它们。Lean 里的定义按照原文：最小噪声是下确界；(ε, δ) 的条件看两个方向；`T` 步的对象是 `T` 重的独立乘积。一次外部审查对照了 arXiv 第 1 版的原文。
 
-**文献检查的结果。** 我们在 2026 年 12 月 21 日做了文献检查。检查看了 arXiv 版和发表版的引用记录（54 篇和 6 篇），搜索了相关论文的全文，并且做了多次网络搜索。除了原论文自己的引理 1，这次检查没有找到针对这个猜想的证明、反例或者部分结果。笔记在 `research_notes/` 里的 `prior_art_els_uls_conjecture.md`。
+**文献检查的结果。** 我们在 2026 年 12 月 21 日做了文献检查。检查看了 arXiv 版和发表版的引用记录（54 篇和 6 篇），搜索了相关论文的全文，并且做了多次网络搜索。除了预印本自己的引理 1，这次检查没有找到针对这个猜想的证明、反例或者部分结果。笔记在 `research_notes/` 里的 `prior_art_els_uls_conjecture.md`。
 
 **限制。**
 
-- **我们只读了 arXiv 第 1 版。** 这篇论文后来发表在 IEEE SaTML 2025，题目改成了 *Learning with User-Level Differential Privacy Under Fixed Compute Budgets*。我们没有读到正式的版本。正式的版本有没有改这个猜想，我们不知道。
+- **猜想只在预印本里。** arXiv 上只有第 1 版（2024 年 7 月）。它有猜想 1。这篇论文后来发表在 IEEE SaTML 2025，题目改成了 *Learning with User-Level Differential Privacy Under Fixed Compute Budgets*。我们在 2026 年 12 月 21 日读了正式版本的全文。正式的版本里没有猜想 1，也没有预印本的引理 1。作者没有说明删除的原因。所以准确的说法是：我们反驳的是预印本里的猜想。它不是正式版本里的结论。
+- **正式的版本做了另一个比较。** 它的第 IV 节只用数值计算比较两种方法。那个比较的参数不同：ULS 的每个用户只取 1 个样本；ELS 的抽样率是 ULS 的抽样率除以组的大小；两种方法用相同的噪声。作者报告：在大多数测试点上，ULS 的 ε 不比 ELS 的 ε 大。这是数值的结论，不是定理。我们的 Lean 定理不涉及这个比较。完整的说明在 [docs/文献对照.md](docs/文献对照.md) 的 4.2 节。
 - **反例不在实用的范围里。** 它们不说明论文的实验结论有问题。猜想在实用的范围里可能是对的。
 - **反例 A 的构造是初等的。** 它只用了"抽到用户的概率"。我们没有找到用它来反驳这个猜想的文献；别人可能已经知道它。
 - 文献检查不完整。

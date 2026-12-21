@@ -27,6 +27,12 @@ smallest positive noise scale.
 one-step Rényi divergences in the mixture-to-Gaussian direction for integer orders
 `α > 1`. The paper says that the `(ε, δ)` version is "challenging to prove".
 
+The conjecture and this lemma are in the arXiv version only. The published version (IEEE
+SaTML 2025) does not contain them. Its Section IV compares the two methods numerically, with
+other parameters (`G_ULS = 1`, example rate `q / G_ELS`, the same noise multiplier). The
+theorems of these files are about the comparison of the arXiv version. Theorem and lemma
+numbers in these files are those of the arXiv version.
+
 This file has only the definitions for one step (`T = 1`). The `T`-step definitions are
 in `DPLean.Literature.ElsUlsSteps`. The theorems are in the files `ElsUlsRefute`,
 `ElsUlsPositive`, `ElsUlsInf`, `ElsUlsSteps` and `ElsUlsInterior` of
