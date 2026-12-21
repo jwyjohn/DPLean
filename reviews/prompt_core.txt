@@ -1,0 +1,12 @@
+You are reviewing a Lean 4 (Mathlib v4.34.1) framework for differential-privacy proofs about LLM training. Review only; do NOT edit any file and do NOT run lake build (other processes use the build directory). You may run `lake env lean <file>` to inspect a file, and you may create files only under scratch/codex/.
+
+Scope: all files in DPLean/Core/ (Curve, Indist, Grouping, Sensitivity, Noise, Composition, Subsampling, Capacity, Dispatch, Discrete). Proofs marked `sorry` are being filled in separately, so do not report "has sorry". Focus on the DEFINITIONS and THEOREM STATEMENTS.
+
+Check and report, most severe first:
+1. False statements: any theorem that is false as stated (missing hypothesis, wrong direction, wrong constant, wrong order of composition, ENNReal truncation issues, off-by-one). Give a concrete counterexample or the failing step.
+2. Unfaithful definitions: any definition that does not match the standard notion it claims to model ((eps, delta)-DP, pure DP, mu-GDP via trade-off functions, group privacy, zero-out / replace adjacency, sensitivity, clipping, Poisson subsampling amplification, basic adaptive composition, LP weak duality, randomized response). Say exactly how it differs and whether the difference matters.
+3. Vacuous or trivial statements: hypotheses that can never hold, conclusions that hold for trivial reasons, or statements that do not say what the docstring claims.
+4. Design weaknesses that would block later use: for example universe problems in `Composes`, the one-directional `Indist`, the use of `Multiplicative ℝ` for sensitivity, the `ShiftNoise` interface, or `Stage`/`runStages`.
+5. Statements that are true but need a hypothesis that is absent in a way that makes them unprovable in Lean (measurability, finiteness, nonnegativity).
+
+For each finding give: file, declaration name, severity (critical / major / minor), the problem, and a concrete fix. End with a short list of statements you checked and believe are correct. Be specific and terse. Plain text output.

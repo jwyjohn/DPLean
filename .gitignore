@@ -1,0 +1,5 @@
+/.lake
+# Working files of the proof agents and review logs. Keep only the rules file.
+/scratch/*
+!/scratch/PROVER_RULES.md
+.DS_Store
