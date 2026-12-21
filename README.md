@@ -402,3 +402,9 @@ Lean 的版本是 `v4.34.1`。Mathlib 的版本是 `v4.34.1`。
 - Sato、Minamide。*Formalization of Differential Privacy in Isabelle/HOL*。arXiv:2410.15386。
 
 每一条结论的完整的来源在 `docs/` 和 `research_notes/` 里。
+
+---
+
+## 10. 许可证
+
+这个仓库用 MIT 许可证。全文在 [LICENSE](LICENSE) 里。
