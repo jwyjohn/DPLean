@@ -14,10 +14,10 @@ framework, and proves which audit values are the best possible.
 * **A1** (Nasr, Hayes, Steinke, Balle, Tramèr, Jagielski, Carlini, Choquette-Choo,
   Terzis, "Tight Auditing of Differentially Private Machine Learning", USENIX Security
   2023, Eq. 12): under `μ`-GDP, `P S ≤ Φ a` and `Φ b ≤ Q S` give `b - a ≤ μ`
-  (`Indist.gdp_audit`). With the FNR: `Indist.gdp_audit_fnr`. With the probit
-  function `probit = Φ⁻¹`: `μ ≥ Φ⁻¹(1 - ᾱ) - Φ⁻¹(β̄)` (`Indist.gdp_audit_probit`). The
-  probit form needs `0 < ᾱ < 1` and `0 < β̄ < 1`. By definition `probit 0 = 0` and
-  `probit 1 = 0`. These two values are junk values. They have no inverse-CDF meaning, and
+  (`Indist.gdp_audit`). With the FNR: `Indist.gdp_audit_fnr`. With the probitENN
+  function `probitENN = Φ⁻¹`: `μ ≥ Φ⁻¹(1 - ᾱ) - Φ⁻¹(β̄)` (`Indist.gdp_audit_probit`). The
+  probit form needs `0 < ᾱ < 1` and `0 < β̄ < 1`. By definition `probitENN 0 = 0` and
+  `probitENN 1 = 0`. These two values are junk values. They have no inverse-CDF meaning, and
   the theorem excludes them.
 * **A2** (the same paper, Eq. 9): under `(ε, δ)`-DP,
   `ε ≥ ln((1 - β̄ - δ) / ᾱ)` (`Indist.approx_audit`, needs `ᾱ > 0` and `β̄ + δ < 1`),
@@ -114,38 +114,38 @@ theorem Indist.gdp_audit_fnr {μ : ℝ} {P Q : Measure Ω} [IsProbabilityMeasure
 
 open Classical in
 /-- The probit function `Φ⁻¹` on the open interval `(0, 1)`. Outside the interval the
-value is `0` (a junk value). So `probit 0 = 0` and `probit 1 = 0` by definition. These
+value is `0` (a junk value). So `probitENN 0 = 0` and `probitENN 1 = 0` by definition. These
 values have no inverse-CDF meaning. -/
-noncomputable def probit (p : ℝ≥0∞) : ℝ :=
+noncomputable def probitENN (p : ℝ≥0∞) : ℝ :=
   if h : 0 < p ∧ p < 1 then Classical.choose (Curve.exists_stdNormalCDF_eq h.1 h.2) else 0
 
 /-- `Φ (Φ⁻¹ p) = p` for `0 < p < 1`. -/
 theorem stdNormalCDF_probit {p : ℝ≥0∞} (h0 : 0 < p) (h1 : p < 1) :
-    stdNormalCDF (probit p) = p := by
-  rw [probit]
+    stdNormalCDF (probitENN p) = p := by
+  rw [probitENN]
   split_ifs with h
   · exact Classical.choose_spec (Curve.exists_stdNormalCDF_eq h.1 h.2)
   · exact absurd ⟨h0, h1⟩ h
 
 /-- `Φ⁻¹ (Φ t) = t`. -/
-theorem probit_stdNormalCDF (t : ℝ) : probit (stdNormalCDF t) = t := by
+theorem probit_stdNormalCDF (t : ℝ) : probitENN (stdNormalCDF t) = t := by
   have h := stdNormalCDF_probit (Curve.stdNormalCDF_pos t) (Curve.stdNormalCDF_lt_one t)
   exact Curve.stdNormalCDF_strictMono.injective h
 
 /-- `Φ⁻¹ (1 - p) = -Φ⁻¹ p` for `0 < p < 1`. -/
-theorem probit_one_sub {p : ℝ≥0∞} (h0 : 0 < p) (h1 : p < 1) : probit (1 - p) = -probit p := by
+theorem probit_one_sub {p : ℝ≥0∞} (h0 : 0 < p) (h1 : p < 1) : probitENN (1 - p) = -probitENN p := by
   conv_lhs => rw [← stdNormalCDF_probit h0 h1, ← Curve.stdNormalCDF_neg, probit_stdNormalCDF]
 
 /-- **Eq. 12 of Nasr et al. (2023), literally.** Let `P` and `Q` be `μ`-GDP close and
 let `Q` be a probability measure. If a test has FPR at most `ᾱ` and FNR at most `β̄`, with
 `ᾱ, β̄ ∈ (0, 1)`, then `Φ⁻¹(1 - ᾱ) - Φ⁻¹(β̄) ≤ μ`. The open interval is needed: at `0`
-and `1` the function `probit` has a junk value. -/
+and `1` the function `probitENN` has a junk value. -/
 theorem Indist.gdp_audit_probit {μ : ℝ} {P Q : Measure Ω} [IsProbabilityMeasure Q]
     (h : Indist (Curve.gdp μ) P Q) {S : Set Ω} (hS : MeasurableSet S) {α β : ℝ≥0∞}
     (hα0 : 0 < α) (hα1 : α < 1) (hβ0 : 0 < β) (hβ1 : β < 1)
-    (hα : P S ≤ α) (hβ : Q Sᶜ ≤ β) : probit (1 - α) - probit β ≤ μ := by
+    (hα : P S ≤ α) (hβ : Q Sᶜ ≤ β) : probitENN (1 - α) - probitENN β ≤ μ := by
   rw [probit_one_sub hα0 hα1]
-  have := h.gdp_audit_fnr hS (a := probit α) (c := probit β)
+  have := h.gdp_audit_fnr hS (a := probitENN α) (c := probitENN β)
     (by rwa [stdNormalCDF_probit hα0 hα1]) (by rwa [stdNormalCDF_probit hβ0 hβ1])
   linarith
 

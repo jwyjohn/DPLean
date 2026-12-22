@@ -63,6 +63,46 @@ import DPLean.Literature.ElsUlsRefute
 import DPLean.Literature.ElsUlsInf
 import DPLean.Literature.ElsUlsSteps
 import DPLean.Literature.ElsUlsInterior
+import DPLean.OneDirection.Probit
+import DPLean.OneDirection.HeatFlow
+import DPLean.OneDirection.EhrhardLine
+import DPLean.OneDirection.EhrhardPi
+import DPLean.OneDirection.Compare
+import DPLean.OneDirection.ConvexLLR
+import DPLean.OneDirection.RandomShift
+import DPLean.OneDirection.Conjecture12
+import DPLean.OneDirection.Mixtures
+import DPLean.OneDirection.ImpliedGDP
+import DPLean.OneDirection.ImpliedParameter
+import DPLean.OneDirection.Dominate
+import DPLean.OneDirection.SampledStep
+import DPLean.OneDirection.GroupStep
+import DPLean.OneDirection.DPSGD
+import DPLean.OneDirection.PatientSGD
+import DPLean.OneDirection.ProfileSGD
+import DPLean.OneDirection.SubstitutionRefute
+import DPLean.OneDirection.PaperConjectures
+import DPLean.OneDirection.Kahane
+import DPLean.Shuffle.OneStep
+import DPLean.Shuffle.Functional
+import DPLean.Shuffle.StrongerClone
+import DPLean.Shuffle.ParametrisedFalse
+import DPLean.Shuffle.ClosedForm
+import DPLean.Shuffle.KLDivergence
+import DPLean.Shuffle.BlanketMoments
+import DPLean.Shuffle.BlanketShuffle
+import DPLean.Shuffle.MutualInformation
+import DPLean.Shuffle.MutualInformationTight
+import DPLean.Shuffle.CloneKL
+import DPLean.Buffers.LogRatio
+import DPLean.Buffers.Hardy
+import DPLean.Buffers.LowerBound
+import DPLean.Nested.TwoMixture
+import DPLean.Nested.NotTight
+import DPLean.Nested.ThreeNorm
+import DPLean.Nested.FixedBatch
+import DPLean.Nested.PoissonUnsafe
+import DPLean.Nested.FixedBatchNotTight
 
 /-!
 # DPLean
@@ -82,5 +122,16 @@ A Lean 4 framework for proofs about differentially private LLM training.
   Conjecture 1 of Charles et al. (`ElsUlsDefs`, `ElsUlsRefute`, `ElsUlsPositive`,
   `ElsUlsInf`, `ElsUlsSteps`, `ElsUlsInterior`). Most statements of the other files are
   known results or direct corollaries; `docs/文献对照.md` gives the sources.
+* `DPLean.OneDirection`: for a Gaussian mechanism with a random shift, the remove direction is the
+  worst case for `ε ≥ 0` (Conjecture 12 of Lebeda et al., arXiv 2405.20769); adaptive DP-SGD at
+  record, patient and multi-group level; a counterexample to the substitution conjecture of the
+  same paper; Ehrhard's inequality.
+* `DPLean.Shuffle`: the stronger clone theorem for all adaptive local randomizers (Theorem 3.1 of
+  Feldman, McMillan and Talwar, arXiv 2208.04591), and counterexamples to its parametrised form;
+  bounds for the mutual information and the KL divergence for each number of users.
+* `DPLean.Buffers`: a lower bound for the degree in Conjecture 9.1 of arXiv 2404.16706; the
+  conjecture is false.
+* `DPLean.Nested`: pairs of two mixtures. A protected group inside one sampled patient; fixed batch
+  sizes with zero-out adjacency (a conjecture in Section 3.2 of arXiv 2508.15089).
 * `DPLean.Examples`: short examples of the use of the framework.
 -/

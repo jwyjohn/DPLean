@@ -2,7 +2,7 @@
 
 DPLean 是一个 Lean 4 库。它研究"带差分隐私的大语言模型训练"。库里的每一条定理都有机器检查的证明。
 
-> **English summary.** DPLean is a Lean 4 + Mathlib library of machine-checked proofs about differentially private (DP) training of language models. Its focus is on privacy units that overlap (record, user or patient, annotator, hospital). It has 65 files and 1201 named theorems, no `sorry`, and no axioms beyond the three standard axioms of Lean. Main contents: (1) machine-checked counterexamples to the "for all ε, δ, T, p, K" statement of Conjecture 1 in the arXiv preprint of Charles et al., *Fine-Tuning Large Language Models with User-Level Differential Privacy* (arXiv:2407.07737v1; the published IEEE SaTML 2025 version does not contain this conjecture), and a sufficient condition for the one-step comparison at a fixed noise multiplier; we have not resolved the comparison in the practical parameter range. (2) A framework with a full proof of the Gaussian-DP composition theorem and its tightness, an exact (if and only if) form of amplification by sampling for the mixture experiment, and group-level DP-SGD bounds for several overlapping groupings. (3) Further theorems; most of them formalise known results or direct corollaries, and this README says which. The text below is in simple Chinese.
+> **English summary.** DPLean is a Lean 4 + Mathlib library of machine-checked proofs about differentially private (DP) training of language models. Its focus is on privacy units that overlap (record, user or patient, annotator, hospital). It has 105 files and 2022 named theorems and lemmas, no `sorry`, and no axioms beyond the three standard axioms of Lean. Main contents: (0) answers to open statements in recent papers: a proof of Conjecture 12 of Lebeda, Regehr, Kamath and Steinke (arXiv:2405.20769; for the Poisson-subsampled Gaussian mechanism the remove direction dominates the add direction for every ε ≥ 0), with corresponding worst-case bounds for adaptive, patient-level and multi-group training; a counterexample to the substitution conjecture of the same paper; a proof, for the hockey-stick divergence, of the stronger clone theorem of Feldman, McMillan and Talwar (arXiv:2208.04591) for all position-dependent adaptive ε₀-DP local randomizers, and a counterexample to its parametrised form; a disproof of Conjecture 9.1 of arXiv:2404.16706; tighter accounting for a protected group inside a sampled patient and for fixed batch sizes with zero-out adjacency. We did not find earlier proofs of these answers, but our literature search is not complete. (1) machine-checked counterexamples to the "for all ε, δ, T, p, K" statement of Conjecture 1 in the arXiv preprint of Charles et al., *Fine-Tuning Large Language Models with User-Level Differential Privacy* (arXiv:2407.07737v1; the published IEEE SaTML 2025 version does not contain this conjecture), and a sufficient condition for the one-step comparison at a fixed noise multiplier; we have not resolved the comparison in the practical parameter range. (2) A framework with a full proof of the Gaussian-DP composition theorem and its tightness, an exact (if and only if) form of amplification by sampling for the mixture experiment, and group-level DP-SGD bounds for several overlapping groupings. (3) Further theorems; most of them formalise known results or direct corollaries, and this README says which. The text below is in simple Chinese.
 
 这份文档用简单的句子。每个句子只说一件事。每个术语只定义一次。读者需要大一的微积分和概率论。读者不需要学过 Lean，也不需要学过差分隐私。
 
@@ -10,21 +10,22 @@ DPLean 是一个 Lean 4 库。它研究"带差分隐私的大语言模型训练"
 
 ## 1. 先读这一节
 
-这个仓库有三类内容。请分开读。
+这个仓库有四类内容。请分开读。
 
 | | 内容 | 我们做了什么，文献里有什么 |
 |---|---|---|
-| 第一类 | 一个预印本里的猜想的反例（第 3 节） | 我们证明了一篇预印本的猜想 1 的全称陈述不成立。这次文献检查没有找到这个反例。请注意：这篇论文的正式版本里没有这个猜想 |
-| 第二类 | 框架和它的核心定理（第 4 节） | 我们用 Lean 证明了一些已知的定理和它们的推论。4.3 节列出了调研没有找到机器检查证明的结果 |
-| 第三类 | 多重分组和后训练的定理（第 5 节） | 大多数是已知结果，或者是已知结果的直接推论。只有几条小的陈述，我们没有在文献里找到 |
+| 第一类 | 几个公开猜想的答案（第 3 节） | 我们证明了一篇会议论文的猜想 12，并且证明了洗牌模型的"更强的克隆定理"。我们否定了另外几个公开的陈述。文献检查没有找到更早的证明或者反例 |
+| 第二类 | 一个预印本里的猜想的反例（第 4 节） | 我们证明了一篇预印本的猜想 1 的全称陈述不成立。这次文献检查没有找到这个反例。请注意：这篇论文的正式版本里没有这个猜想 |
+| 第三类 | 框架和它的核心定理（第 5 节） | 我们用 Lean 证明了一些已知的定理和它们的推论。5.3 节列出了调研没有找到机器检查证明的结果 |
+| 第四类 | 多重分组和后训练的定理（第 6 节） | 大多数是已知结果，或者是已知结果的直接推论。只有几条小的陈述，我们没有在文献里找到 |
 
 全部代码的状态：
 
-- 65 个 Lean 文件，大约 23000 行，1201 条有名字的定理。
+- 105 个 Lean 文件，大约 40600 行，2022 条有名字的定理（包括辅助的引理）。
 - 没有 `sorry`（`sorry` 是 Lean 里"先跳过证明"的记号）。
-- 没有额外的公理。每条定理只依赖 Lean 的三条标准公理。第 6 节说明怎样自己检查这两点。
+- 没有额外的公理。每条定理只依赖 Lean 的三条标准公理。第 7 节说明怎样自己检查这两点。
 
-**"没有找到"的意思。** 这份文档多次说"我们没有在文献里找到"。它的意思只是：我们在 2026 年 12 月 21 日做的几次检索没有找到。这些检索不完整。所以我们不说"第一个"，也不说"新定理"。
+**"没有找到"的意思。** 这份文档多次说"我们没有在文献里找到"。它的意思只是：我们在 2026 年 12 月 21 日和 22 日做的几次检索没有找到。这些检索不完整。所以我们不说"第一个"，也不说"新定理"。
 
 ---
 
@@ -85,19 +86,74 @@ Lean 是一个证明检查器。我们把定义、定理和证明写成代码。
 
 纸上的证明容易漏掉条件。例如它可能漏掉一个因子 2，或者漏掉"δ 必须小于 1"。Lean 不允许这样的漏洞。
 
-Lean 不检查一件事：定理的陈述是不是我们想说的那件事。所以请读陈述。陈述比证明短得多。第 8 节说明我们为此做了什么。
+Lean 不检查一件事：定理的陈述是不是我们想说的那件事。所以请读陈述。陈述比证明短得多。第 9 节说明我们为此做了什么。
 
 ---
 
-## 3. 第一类：一个预印本里的猜想的反例
+## 3. 第一类：几个公开猜想的答案
+
+这一节是 2026 年 12 月 22 日的结果。完整的说明在两个文档里：[docs/单向定理与猜想12.md](docs/单向定理与猜想12.md) 和 [docs/洗牌与缓冲区猜想.md](docs/洗牌与缓冲区猜想.md)。
+
+"公开猜想"的意思是：一篇论文写出了一个精确的陈述，并且说它没有证明。
+
+| 陈述 | 来源 | 答案 | Lean 定理 |
+|---|---|---|---|
+| 对泊松抽样的高斯机制，`ε ≥ 0` 时，"删除"方向的隐私曲线不低于"添加"方向 | Lebeda、Regehr、Kamath、Steinke（IEEE SaTML 2025，arXiv 2405.20769），猜想 12 | **成立** | `conjecture_twelve_paper` |
+| 不放回抽样的组合高斯机制，`ε ≥ 0` 时，"替换"的隐私曲线等于"删除"的隐私曲线 | 同一篇论文，第 8 节末尾，没有编号 | **不成立** | `substitution_conjecture_refuted` |
+| 洗牌模型的更强的克隆定理对全部自适应的 `ε₀`-DP 随机化器成立（曲棍球棒散度；随机化器可以依赖位置和历史） | Feldman、McMillan、Talwar（arXiv 2208.04591），定理 3.1；2023 年的勘误把它改成猜想 | **成立** | `stronger_clone` |
+| 上一条的带参数的版本 | 同一篇论文的引理 3.5；Wang 等（arXiv 2304.05007）的定理 4.7 | **不成立** | `not_parametrised_clone_rr4` |
+| 次数是 `O(log n)` 的有理函数可以同时满足两个均方误差的界 `1/n`（用于 BLT 缓冲区机制） | Dvijotham 等（arXiv 2404.16706），猜想 9.1 | **不成立** | `not_blt_conjecture` |
+| 固定批次（或者截断抽样的截断分支）和置零相邻：最坏的一步是两对标量配对之一 | Ganesh（arXiv 2508.15089），第 3.2 节末尾，没有编号 | **成立**，读法是"取两对里较大的值"。同一个猜想的另一半（没有紧的占优配对）按通常的定义**不成立** | `zeroOut_pair_worst_case`、`glue_isGreatest` |
+
+### 3.1 最重要的一条：猜想 12
+
+**问题。** DP 要求两个方向都安全：删除一条记录，和添加一条记录。所以隐私会计要算两个方向，然后取较大的 ε。猜想 12 说：对带泊松抽样的高斯机制，"删除"方向总是较大的那个。
+
+**结果。** 猜想成立。对每个步数、每个抽样率、每个噪声 `σ > 0`、每个 `ε ≥ 0`，它都成立。我们证明了更一般的形式：一边是纯高斯噪声，另一边是同样的噪声加上一个随机向量 `V`。`V` 和噪声独立。`V` 的分布没有任何别的限制。
+
+**证明的方法。** 关键的工具是 Ehrhard 不等式。它是高斯空间里的一个等周型的不等式。我们用它证明一个量是单调的：对每个 ε，找到有同样的 δ 的高斯机制，它的参数叫"隐含的 GDP 参数"。这个量的定义是已知的，它的单调性是新证明的部分。ε 变大时，这个参数不变小。
+
+**用处。**
+
+1. 会计只需要算一个方向。
+2. 自适应训练的最坏情况也由同一条"删除"方向的标量曲线控制。患者级的保护和几个分组同时存在的情况也一样（`DPLean/OneDirection/DPSGD.lean`、`PatientSGD.lean`、`ProfileSGD.lean`）。
+3. 会计软件报告的一个点 `(ε₀, δ₀)` 可以推出一段隐私曲线。条件是：这个点来自最坏情况的标量配对。
+
+### 3.2 另外两条关于会计的结果
+
+代码在 `DPLean/Nested` 里。说明在 [docs/单向定理与猜想12.md](docs/单向定理与猜想12.md) 的第 6 节和第 7 节。
+
+**受保护的组在一个患者内部。** 训练按患者抽样，但是受保护的单位更小，例如一次就诊。现在的会计方法是：找一对"最坏的"一步的分布，然后把它自己乘 `T` 次。我们证明：当 `T ≥ 2`，`0 < q < 1`，并且组的影响小于最大可能的影响（`0 < c < 2s`）时，不管选哪一对，这个方法都不精确（`nested_product_not_tight`）。用倒推的方法可以得到更小的 `ε`。在测试的设置里，`T = 1000` 时节省的中位数是 15%（数值估计）。
+
+**固定批次大小。** 很多训练程序每一步用固定大小的批次。相邻关系是"把一条记录换成空记录"。Ganesh（arXiv 2508.15089）在第 3.2 节猜想了最坏的情况。我们证明了这个猜想的主要部分（`zeroOut_pair_worst_case`），并且得到一个更小的界（`dominates_fixedBatch_zeroOut`）。例子：抽样率 0.05，噪声 2，1000 步，`δ = 10⁻⁵`。Ganesh 的界是 14.57，找到的最好的已发表的界大约是 12.0，新的界是 6.85，下界是 6.32（数值计算）。一步的证明的方法是已知的。我们也证明：`T ≥ 2` 而且 `0 < B < n` 时，对这个问题，每个占优配对的乘积都严格高估最坏的散度（`fixedBatch_product_not_tight`）。
+
+**一个警告。** 训练用固定批次的时候，不能用泊松抽样的公式计算这种相邻关系的 `ε`。对每个 `ε > 0`，都有一个一步的例子，它的散度大于这个公式的值（`poisson_pair_lt_fixedBatch`）。
+
+### 3.3 一个小结果：洗牌以后的互信息
+
+固定别的用户的数据，看一个用户的数据和洗牌后的全部报告之间的互信息。Su、Cheng、Wang（arXiv 2511.15051 和 ePrint 2026/667 的 2026 年 4 月版本）问：它有没有一个上界，对每个用户数 `n` 都成立，并且不依赖随机化器和输入分布？我们证明了一个这样的上界（`mutualInfo_shuffleKernel_le`）。它的主项和他们的渐近定理相同。它的条件是：全部用户用同一个不自适应的随机化器，各条报告相互独立。
+
+这个证明很短，每一步都是已知的。旧的定理也能推出较弱的上界。说明在 [docs/洗牌与缓冲区猜想.md](docs/洗牌与缓冲区猜想.md) 的 1.7 节。
+
+### 3.4 这些结果的级别
+
+- 它们是近期论文里的公开问题。它们不是著名的百年难题。
+- 猜想 12 和克隆定理是正面的结果。它们对实际的隐私会计有直接的用处。
+- BLT 的结果接近经典的有理逼近理论的推论。新的部分是它的应用。
+- 互信息的上界是已知步骤的短组合。提问的作者说他们会单独发表洗牌 DP 的论文，那篇论文可能包含类似的结果。
+- 文献检查没有找到更早的答案。但是检查不完整。ePrint 2026/667 的两个版本已经核对，都不包含克隆定理。每个文档都有一节列出已知的部分和没有读到的来源。
+
+---
+
+## 4. 第二类：一个预印本里的猜想的反例
 
 代码在 `DPLean/Literature/ElsUls*.lean` 这六个文件里。完整的说明在 [docs/文献对照.md](docs/文献对照.md) 的 4.2 节。
 
-### 3.1 两种抽样方法
+### 4.1 两种抽样方法
 
 来源是这篇论文：Charles、Ganesh、McKenna、McMahan、Mitchell、Pillutla、Rush，*Fine-Tuning Large Language Models with User-Level Differential Privacy*，arXiv:2407.07737（2024 年）。
 
-这是一篇预印本。它的正式版本发表在 IEEE SaTML 2025。**猜想 1 只在预印本里。正式的版本里没有它。** 3.8 节说明这一点。下面说"论文"的时候，意思是这篇预印本。
+这是一篇预印本。它的正式版本发表在 IEEE SaTML 2025。**猜想 1 只在预印本里。正式的版本里没有它。** 4.8 节说明这一点。下面说"论文"的时候，意思是这篇预印本。
 
 论文研究用户级的 DP：隐私单位是一个用户。相邻的两个数据集相差一个用户。设每个用户有 `K` 个样本。论文比较两种方法。
 
@@ -120,7 +176,7 @@ ELS 的影响最大是 `K`，ULS 的影响最大是 1。把 ELS 的输出除以 
 
 **最小噪声。** 固定 ε、δ、`T`、`p`、`K`。如果一个正的噪声让上面的 `T` 步的两个分布满足 (ε, δ)-DP 的两个不等式，我们说这个噪声**够用**。`σ_ELS` 是 ELS 的全部够用的噪声的下确界。下确界是这些噪声的最大的下界。它可以是 0：如果每一个正的噪声都够用，下确界就是 0。`σ_ULS` 的定义相同。我们把这两个数叫 ELS 和 ULS 的**最小噪声**。
 
-### 3.2 猜想说什么
+### 4.2 猜想说什么
 
 论文的猜想 1（arXiv 第 1 版，第 3 节）的原文是：
 
@@ -130,11 +186,11 @@ ELS 的影响最大是 `K`，ULS 的影响最大是 1。把 ELS 的输出除以 
 
 论文证明了一个弱的版本：一步，一个方向，整数阶的 Rényi 散度（论文的引理 1）。论文说 (ε, δ) 的版本"challenging to prove"。
 
-### 3.3 为什么猜想看起来是对的
+### 4.3 为什么猜想看起来是对的
 
 `Binom(K, p) / K` 和"以概率 `p` 是 1"这两个随机数的平均值相同。它们都是 `p`。但是前一个更集中：它很少取到 1。直觉是：集中的影响比分散的影响更难被发现。所以 ELS 应该更隐私。
 
-### 3.4 我们的结果
+### 4.4 我们的结果
 
 **按照原文的定义，猜想 1 的全称陈述不成立。** "全称陈述"的意思是"对所有的 ε、δ、`T`、`p`、`K`"这句话。
 
@@ -180,7 +236,7 @@ theorem conjecture_one_fails_steps_nondegenerate {K T : ℕ} (hK : 2 ≤ K) (hT 
 
 读法：对每个 `K ≥ 2`、`T ≥ 1`、`0 < p < 1` 和 `ε ≥ 0`，存在一个 δ。这个 δ 是正的，并且小于 `a_T`。两个最小噪声都是正的和有限的（`⊤` 是无穷大）。最后一行说：猜想的不等式不成立（`¬` 是"不"）。
 
-### 3.5 用数字看两个例子
+### 4.5 用数字看两个例子
 
 **例子 1（反例 A）。** 取 `K = 2`，`T = 1`，`p = 0.5`，`δ = 0.6`，ε 是任意的非负数。
 
@@ -198,7 +254,7 @@ theorem conjecture_one_fails_steps_nondegenerate {K T : ℕ} (hK : 2 ≤ K) (hT 
 
 **反例 C 的想法。** 取 `ε = 0`，`K = 2`。这时够用的 δ 的最小值是两个输出分布的**全变差距离**：两个分布在同一个事件上的概率的最大的差。ULS 用噪声 `σ`，ELS 用噪声 `2σ`。把 ELS 的输出除以 2。看事件"输出大于 1/2"。计算说明：在这个事件上，两种方法的概率差正好相等。对 ULS，1/2 是最好的阈值。对 ELS，1/2 不是最好的阈值：把阈值向左移一点，概率差变大。所以 ELS 的全变差距离严格大于 ULS 的全变差距离。这对每一个噪声 `σ > 0` 和每一个 `0 < p < 1` 都成立。从这一点出发，再用连续性，可以得到：最小噪声的不等式也不成立，并且 ε 可以取足够小的正数。
 
-### 3.6 一步、固定噪声时成立的比较
+### 4.6 一步、固定噪声时成立的比较
 
 我们也证明了一个比较成立的范围（`conjecture_one_holds_large_eps`，在 `ElsUlsPositive.lean` 里）。
 
@@ -207,21 +263,21 @@ theorem conjecture_one_fails_steps_nondegenerate {K T : ℕ} (hK : 2 ≤ K) (hT 
 
 所以固定噪声 `σ` 以后，ε 足够大的时候，比较是成立的。这两个条件是充分条件。我们没有确定最好的阈值。例如 `σ = 1` 的时候，第一个条件要求 `ε ≥ 1.5`。第一个条件依赖 `σ`。所以这条定理没有直接证明两个最小噪声之间的不等式。
 
-### 3.7 没有解决的部分
+### 4.7 没有解决的部分
 
 **实用的范围没有解决。** 实际的训练有这些特点：步数很多；抽样率是一个普通的固定的数；δ 远小于 `a_T`；ε 中等；噪声不太小。这些条件同时成立的时候，我们没有证明，也没有反例。
 
 我们只有数值结果（[docs/文献对照.md](docs/文献对照.md) 的 4.2 节有完整的表）。这些计算比较的是固定噪声下的 δ：`δ_ELS` 是 ELS 用噪声 `K·σ` 时需要的 δ，`δ_ULS` 是 ULS 用噪声 `σ` 时需要的 δ。在参加比较的多步测试点里，抽样率不超过 0.1 并且噪声不小于 0.6 的时候，算出的 `δ_ELS` 都小于 `δ_ULS`。两个 δ 都低于 `10⁻¹⁴` 的测试点没有参加比较。抽样率是 0.75 的时候，也有多步的测试点得到相反的结果。数值结果是证据，不是证明。
 
-### 3.8 贡献和限制
+### 4.8 贡献和限制
 
 **贡献。**
 
 1. 一个明确的结论：猜想 1 的全称陈述不成立。一个正确的陈述必须限制参数。
 2. 反例说明了哪些简单的限制不够。只要求"δ 小"不够。只要求"ε > 0"不够。只要求"步数多"不够。只要求"两个最小噪声都是正的和有限的"也不够。
-3. 一个一步的、固定噪声的充分条件（3.6 节）。
-4. 对反例 A 和 B 的一个解释：ELS 抽到用户的概率更大（3.4 节）。
-5. 三类反例和 3.6 节的充分条件都有 Lean 证明。数值的例子是另外算的，Lean 没有检查它们。Lean 里的定义按照原文：最小噪声是下确界；(ε, δ) 的条件看两个方向；`T` 步的对象是 `T` 重的独立乘积。一次外部审查对照了 arXiv 第 1 版的原文。
+3. 一个一步的、固定噪声的充分条件（4.6 节）。
+4. 对反例 A 和 B 的一个解释：ELS 抽到用户的概率更大（4.4 节）。
+5. 三类反例和 4.6 节的充分条件都有 Lean 证明。数值的例子是另外算的，Lean 没有检查它们。Lean 里的定义按照原文：最小噪声是下确界；(ε, δ) 的条件看两个方向；`T` 步的对象是 `T` 重的独立乘积。一次外部审查对照了 arXiv 第 1 版的原文。
 
 **文献检查的结果。** 我们在 2026 年 12 月 21 日做了文献检查。检查看了 arXiv 版和发表版的引用记录（54 篇和 6 篇），搜索了相关论文的全文，并且做了多次网络搜索。除了预印本自己的引理 1，这次检查没有找到针对这个猜想的证明、反例或者部分结果。笔记在 `research_notes/` 里的 `prior_art_els_uls_conjecture.md`。
 
@@ -237,17 +293,17 @@ theorem conjecture_one_fails_steps_nondegenerate {K T : ℕ} (hK : 2 ≤ K) (hT 
 
 ---
 
-## 4. 第二类：框架和它的核心定理
+## 5. 第三类：框架和它的核心定理
 
 代码在 `DPLean/Core` 和 `DPLean/Paper` 里。完整的说明在 [docs/框架说明.md](docs/框架说明.md)。
 
-### 4.1 框架的想法
+### 5.1 框架的想法
 
 框架只用一个概念描述"两个分布有多像"：**隐私曲线**。隐私曲线是一个函数 `c`。它给出一个概率的上界：知道事件 `S` 在第一个分布下的概率 `P(S)` 以后，`c(P(S))` 限制它在第二个分布下的概率 `Q(S)`。(ε, δ)-DP 对应曲线 `c(x) = e^ε · x + δ`。纯 DP 是 `δ = 0` 的情况。高斯 DP 用另一族曲线。所以每一条通用的定理只需要证明一次。它对三种 DP 都成立。
 
 框架用分组描述隐私单位（2.3 节）。一条定理可以同时对几个分组成立。例如：同一个噪声，对病人给出一个参数，对标注员给出另一个参数。
 
-### 4.2 核心定理
+### 5.2 核心定理
 
 | 定理说什么 | Lean 定理 |
 |---|---|
@@ -261,7 +317,7 @@ theorem conjecture_one_fails_steps_nondegenerate {K T : ℕ} (hK : 2 ≤ K) (hT 
 | `T` 步的 DP-SGD，每一步可以依赖以前的输出。每一步的记录权重预先固定，并且非负。相邻关系是"把一个组的记录换成空值"。`B_j` 是分组 `j` 里各个组的 `√(Σ_t W_u(t)²)` 的上界，`W_u(t)` 是组 `u` 在第 `t` 步的权重的和。那么最终的状态对分组 `j` 是 `(B_j / σ)`-GDP 的。同一个噪声对每个分组都给出这样一个参数 | `prop2_dpsgd_multi` |
 | 如果每个 `B_j` 是正的，并且有一个组达到它，那么有一个训练的例子（它保存每一步的带噪声的查询结果），它对全部分组同时达到这些参数 | `dpsgd_transcript_multi_iff` |
 
-### 4.3 文献里有什么，我们加了什么
+### 5.3 文献里有什么，我们加了什么
 
 这些定理的数学内容是已知的。它们来自 Dong、Roth、Su（高斯 DP），Balle、Barthe、Gaboardi（抽样放大），Kairouz、Oh、Viswanath（组合）等人的论文，或者是这些论文的结果的推论。
 
@@ -276,11 +332,11 @@ theorem conjecture_one_fails_steps_nondegenerate {K T : ℕ} (hK : 2 ≤ K) (hT 
 
 调研没有找到下面这些内容的机器检查证明：高斯 DP 的组合定理的完整证明和它的紧性；高斯 DP 的两种定义的等价；上表里的抽样放大的等价形式；对几个交叉的分组同时成立的组级 DP-SGD 的界。
 
-这次调研没有检查 EasyCrypt，也没有检查 SampCert 在 2025 年以后的更新。它也没有逐条核实 4.2 节的每一条定理。
+这次调研没有检查 EasyCrypt，也没有检查 SampCert 在 2025 年以后的更新。它也没有逐条核实 5.2 节的每一条定理。
 
 ---
 
-## 5. 第三类：别的定理，和它们的来源
+## 6. 第四类：别的定理，和它们的来源
 
 这一类有很多条定理。在公开这个仓库以前，我们对其中的大部分做了文献检查。结果是：**这一类里没有一条定理应该叫"新定理"。** 它们的价值是：它们在同一个框架里，有机器检查的证明。对很多上界，我们还证明了一个达到上界的例子，或者证明了上界在极限下可以达到。
 
@@ -316,7 +372,7 @@ theorem conjecture_one_fails_steps_nondegenerate {K T : ℕ} (hK : 2 ≤ K) (hT 
 
 ---
 
-## 6. 怎样自己检查
+## 7. 怎样自己检查
 
 需要先安装 Lean 的工具 `elan`。然后在仓库的根目录里运行下面三个命令。
 
@@ -341,16 +397,16 @@ lake env lean scripts/AllAxioms.lean
 第三个命令应该打印：
 
 ```
-checked 1851 theorems in DPLean; uses of other axioms: 0 []
+checked 3210 theorems in DPLean; uses of other axioms: 0 []
 ```
 
-这一行的意思是：每一条定理只依赖 `propext`、`Classical.choice` 和 `Quot.sound`。它们是 Lean 的三条标准公理。数字 1851 比 1201 大，因为它也包括 Lean 自动生成的定理。
+这一行的意思是：每一条定理只依赖 `propext`、`Classical.choice` 和 `Quot.sound`。它们是 Lean 的三条标准公理。数字 3210 比 2022 大，因为它也包括 Lean 自动生成的定理。
 
 Lean 的版本是 `v4.34.1`。Mathlib 的版本是 `v4.34.1`。
 
 ---
 
-## 7. 目录和文档
+## 8. 目录和文档
 
 | 目录 | 内容 |
 |---|---|
@@ -358,25 +414,31 @@ Lean 的版本是 `v4.34.1`。Mathlib 的版本是 `v4.34.1`。
 | `DPLean/Paper` | 一份论文草稿《多重分组差分隐私》的结果 1 到 6，和它们的紧性定理 |
 | `DPLean/PostTraining` | 后训练的机制：标签 DP、教师集成、多阶段的流水线、拆分的权衡 |
 | `DPLean/Literature` | 近期论文的结果；猜想 1 的结果 |
+| `DPLean/OneDirection` | 猜想 12 的证明；自适应 DP-SGD 的单向定理；替换猜想的反例 |
+| `DPLean/Shuffle` | 洗牌模型的更强的克隆定理；带参数的版本的反例 |
+| `DPLean/Buffers` | BLT 缓冲区的猜想 9.1 的反例 |
+| `DPLean/Nested` | 患者内部的组；固定批次大小 |
 | `DPLean/Examples.lean` | 9 个短的例子 |
-| `docs/` | 三份说明文档（见下面） |
+| `docs/` | 五份说明文档（见下面） |
 | `research_notes/`、`reports/` | 文献调研和文献检查的笔记 |
-| `reviews/` | 一部分外部审查的提示和结果（见第 8 节） |
+| `reviews/` | 一部分外部审查的提示和结果（见第 9 节） |
 | `scripts/` | 检查公理的脚本 |
 
-三份说明文档：
+五份说明文档：
 
 - [docs/框架说明.md](docs/框架说明.md)：主要的概念、证明的方法、使用的例子。请先读它。
 - [docs/新结论.md](docs/新结论.md)：后训练和多重分组的结论，每一条的陈述、Lean 定理名和限制。
 - [docs/文献对照.md](docs/文献对照.md)：近期论文的结果和框架的对照；公开的猜想；猜想 1 的完整说明。
+- [docs/单向定理与猜想12.md](docs/单向定理与猜想12.md)：猜想 12 的证明和它的推论；患者内部的组；固定批次大小。
+- [docs/洗牌与缓冲区猜想.md](docs/洗牌与缓冲区猜想.md)：洗牌模型和 BLT 缓冲区的两个猜想。
 
 ---
 
-## 8. 这些证明是怎样写出来的，以及限制
+## 9. 这些证明是怎样写出来的，以及限制
 
 **写的方法。** 定理的陈述和证明主要是 AI 助手（Claude）写的，一个人负责方向和取舍。Lean 检查了每一个证明。
 
-**为什么还需要审查。** Lean 保证证明没有漏洞。Lean 不保证陈述是我们想说的那件事。所以我们另外用一个不同的模型做了十次外部审查。审查找到过说得太强的句子和不够好的界。我们都改正了。十次审查都没有找到错的定理。这个仓库的 `reviews/` 目录包括其中四次的提示和结果：框架核心、文献层和猜想 1（两次）。别的六次审查也讨论了不在这个仓库里的内容，所以这里没有包括它们。
+**为什么还需要审查。** Lean 保证证明没有漏洞。Lean 不保证陈述是我们想说的那件事。所以我们另外用一个不同的模型做了二十次外部审查。这个仓库的 `reviews/` 目录包括其中十一次的结果。别的九次审查也讨论了不在这个仓库里的内容，所以这里没有包括它们。我们从审查的原文里删除了指向本机文件的链接。审查找到过说得太强的句子和不够好的界。我们都改正了。审查没有找到错的完成的定理。它们找到过一个写错的定义条件（在证明以前改正），和很多说得太强的句子。
 
 **全部内容的限制。**
 
@@ -391,11 +453,17 @@ Lean 的版本是 `v4.34.1`。Mathlib 的版本是 `v4.34.1`。
 
 ---
 
-## 9. 主要的参考文献
+## 10. 主要的参考文献
 
 - Charles、Ganesh、McKenna、McMahan、Mitchell、Pillutla、Rush。*Fine-Tuning Large Language Models with User-Level Differential Privacy*。arXiv:2407.07737。（猜想 1 的来源）
 - Dong、Roth、Su。*Gaussian Differential Privacy*。arXiv:1905.02383。
 - Balle、Barthe、Gaboardi。*Privacy Amplification by Subsampling: Tight Analyses via Couplings and Divergences*。arXiv:1807.01647。
+- Lebeda、Regehr、Kamath、Steinke。*Avoiding Pitfalls for Privacy Accounting of Subsampled Mechanisms under Composition*。arXiv:2405.20769。（猜想 12 的来源）
+- Feldman、McMillan、Talwar。*Stronger Privacy Amplification by Shuffling for Rényi and Approximate Differential Privacy*。arXiv:2208.04591。
+- Balle、Bell、Gascón、Nissim。*The Privacy Blanket of the Shuffle Model*。arXiv:1903.02837。
+- Su、Cheng、Wang。arXiv:2511.15051 和 ePrint 2026/667。（3.3 节的问题的来源）
+- Dvijotham、McMahan、Pillutla、Steinke、Thakurta。*Efficient and Near-Optimal Noise Generation for Streaming Differential Privacy*。arXiv:2404.16706。（猜想 9.1 的来源）
+- Ganesh。*Tighter Privacy Analysis for Truncated Poisson Sampling*。arXiv:2508.15089。
 - Kairouz、Oh、Viswanath。*The Composition Theorem for Differential Privacy*。arXiv:1311.0776。
 - Zhu、Dong、Wang。*Optimal Accounting of Differential Privacy via Characteristic Function*。arXiv:2106.08567。
 - Bun、Drechsler、Gaboardi、McMillan、Sarathy。*Controlling Privacy Loss in Sampling Schemes: An Analysis of Stratified and Cluster Sampling*。arXiv:2007.12674。
@@ -408,6 +476,6 @@ Lean 的版本是 `v4.34.1`。Mathlib 的版本是 `v4.34.1`。
 
 ---
 
-## 10. 许可证
+## 11. 许可证
 
 这个仓库用 MIT 许可证。全文在 [LICENSE](LICENSE) 里。
