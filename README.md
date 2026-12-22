@@ -2,7 +2,7 @@
 
 DPLean 是一个 Lean 4 库。它研究"带差分隐私的大语言模型训练"。库里的每一条定理都有机器检查的证明。
 
-> **English summary.** DPLean is a Lean 4 + Mathlib library of machine-checked proofs about differentially private (DP) training of language models. Its focus is on privacy units that overlap (record, user or patient, annotator, hospital). It has 105 files and 2022 named theorems and lemmas, no `sorry`, and no axioms beyond the three standard axioms of Lean. Main contents: (0) answers to open statements in recent papers: a proof of Conjecture 12 of Lebeda, Regehr, Kamath and Steinke (arXiv:2405.20769; for the Poisson-subsampled Gaussian mechanism the remove direction dominates the add direction for every ε ≥ 0), with corresponding worst-case bounds for adaptive, patient-level and multi-group training; a counterexample to the substitution conjecture of the same paper; a proof, for the hockey-stick divergence, of the stronger clone theorem of Feldman, McMillan and Talwar (arXiv:2208.04591) for all position-dependent adaptive ε₀-DP local randomizers, and a counterexample to its parametrised form; a disproof of Conjecture 9.1 of arXiv:2404.16706; tighter accounting for a protected group inside a sampled patient and for fixed batch sizes with zero-out adjacency. We did not find earlier proofs of these answers, but our literature search is not complete. (1) machine-checked counterexamples to the "for all ε, δ, T, p, K" statement of Conjecture 1 in the arXiv preprint of Charles et al., *Fine-Tuning Large Language Models with User-Level Differential Privacy* (arXiv:2407.07737v1; the published IEEE SaTML 2025 version does not contain this conjecture), and a sufficient condition for the one-step comparison at a fixed noise multiplier; we have not resolved the comparison in the practical parameter range. (2) A framework with a full proof of the Gaussian-DP composition theorem and its tightness, an exact (if and only if) form of amplification by sampling for the mixture experiment, and group-level DP-SGD bounds for several overlapping groupings. (3) Further theorems; most of them formalise known results or direct corollaries, and this README says which. The text below is in simple Chinese.
+> **English summary.** DPLean is a Lean 4 + Mathlib library of machine-checked proofs about differentially private (DP) training of language models. Its focus is on privacy units that overlap (record, user or patient, annotator, hospital). It has 116 files and 2194 named theorems and lemmas, no `sorry`, and no axioms beyond the three standard axioms of Lean. Main contents: (0) answers to open statements in recent papers: a proof of Conjecture 12 of Lebeda, Regehr, Kamath and Steinke (arXiv:2405.20769; for the Poisson-subsampled Gaussian mechanism the remove direction dominates the add direction for every ε ≥ 0), with corresponding worst-case bounds for adaptive, patient-level and multi-group training; a counterexample to the substitution conjecture of the same paper; a proof, for the hockey-stick divergence, of the stronger clone theorem of Feldman, McMillan and Talwar (arXiv:2208.04591) for all position-dependent adaptive ε₀-DP local randomizers, and a counterexample to its parametrised form; a disproof of Conjecture 9.1 of arXiv:2404.16706; the exact leading constant for each fixed ε₀ ≥ 0, and two-sided bounds for n ≥ 2, for the supremum of one user's mutual information with the shuffled reports over finite alphabets, with the other inputs fixed and all users independently applying the same non-adaptive ε₀-DP local randomizer; tighter accounting for a protected group inside a sampled patient and for fixed batch sizes with zero-out adjacency. We did not find earlier proofs of these answers, but our literature search is not complete. (1) machine-checked counterexamples to the "for all ε, δ, T, p, K" statement of Conjecture 1 in the arXiv preprint of Charles et al., *Fine-Tuning Large Language Models with User-Level Differential Privacy* (arXiv:2407.07737v1; the published IEEE SaTML 2025 version does not contain this conjecture), and a sufficient condition for the one-step comparison at a fixed noise multiplier; we have not resolved the comparison in the practical parameter range. (2) A framework with a full proof of the Gaussian-DP composition theorem and its tightness, an exact (if and only if) form of amplification by sampling for the mixture experiment, and group-level DP-SGD bounds for several overlapping groupings. (3) Further theorems; most of them formalise known results or direct corollaries, and this README says which. The text below is in simple Chinese.
 
 这份文档用简单的句子。每个句子只说一件事。每个术语只定义一次。读者需要大一的微积分和概率论。读者不需要学过 Lean，也不需要学过差分隐私。
 
@@ -21,7 +21,7 @@ DPLean 是一个 Lean 4 库。它研究"带差分隐私的大语言模型训练"
 
 全部代码的状态：
 
-- 105 个 Lean 文件，大约 40600 行，2022 条有名字的定理（包括辅助的引理）。
+- 116 个 Lean 文件，大约 45300 行，2194 条有名字的定理（包括辅助的引理）。
 - 没有 `sorry`（`sorry` 是 Lean 里"先跳过证明"的记号）。
 - 没有额外的公理。每条定理只依赖 Lean 的三条标准公理。第 7 节说明怎样自己检查这两点。
 
@@ -129,18 +129,27 @@ Lean 不检查一件事：定理的陈述是不是我们想说的那件事。所
 
 **一个警告。** 训练用固定批次的时候，不能用泊松抽样的公式计算这种相邻关系的 `ε`。对每个 `ε > 0`，都有一个一步的例子，它的散度大于这个公式的值（`poisson_pair_lt_fixedBatch`）。
 
-### 3.3 一个小结果：洗牌以后的互信息
+### 3.3 洗牌以后的互信息：一个上界和精确的常数
 
-固定别的用户的数据，看一个用户的数据和洗牌后的全部报告之间的互信息。Su、Cheng、Wang（arXiv 2511.15051 和 ePrint 2026/667 的 2026 年 4 月版本）问：它有没有一个上界，对每个用户数 `n` 都成立，并且不依赖随机化器和输入分布？我们证明了一个这样的上界（`mutualInfo_shuffleKernel_le`）。它的主项和他们的渐近定理相同。它的条件是：全部用户用同一个不自适应的随机化器，各条报告相互独立。
+固定别的用户的数据，看一个用户的数据和洗牌后的全部报告之间的互信息。Su、Cheng、Wang（arXiv 2511.15051 和 ePrint 2026/667 的 2026 年 4 月版本）问：它有没有一个上界，对每个用户数 `n` 都成立，并且不依赖随机化器和输入分布？我们证明了一个这样的上界（`mutualInfo_shuffleKernel_le`）。它的主项和四月版 ePrint 的定理 17 相同。它的条件是：全部用户用同一个不自适应的 `ε₀`-DP 本地随机化器；给定全部数据，各条报告相互独立；洗牌用一个独立的均匀随机排列。
 
-这个证明很短，每一步都是已知的。旧的定理也能推出较弱的上界。说明在 [docs/洗牌与缓冲区猜想.md](docs/洗牌与缓冲区猜想.md) 的 1.7 节。
+这个证明很短，每一步都是已知的。旧的定理也能推出较弱的上界。
+
+然后我们找到了主项的最好的常数。写 `E = e^{ε₀}`。定义 `C* = sinh²(ε₀)/4`（当 `E ≤ 3`）和 `C* = ((E−1)/(1+√(1+E)))²`（当 `E ≥ 3`）。对每个固定的 `ε₀`，最坏的互信息乘 `2n`，当 `n` 趋于无穷时趋于 `C*`（`tendsto_worstInfo`）。对每个 `n ≥ 2` 还有明确的上界和下界，它们的相对误差是 `1/n` 的量级（`worstInfo_mem_Icc`）。"最坏的互信息"是有限输入和输出集合上的上确界。下面的数值在 `n ≥ 4` 时取两个上界（`worstInfo_mem_Icc` 和 `worstInfo_le_chain`）里较小的那个。
+
+- 当 `ε₀ > 0` 时，`C*` 比上面那个上界的常数 `(e^{ε₀/2}−1)²` 小，最多小约 18.5%。
+- 当 `ε₀ = 1`、`n = 1000` 时，新的上界和下界只差约 0.6%。
+- 当 `ε₀` 大的时候，误差项很大。例如 `ε₀ = 4` 时，`n` 要至少是 18088，新的上界才比旧的上界小。
+- 如果整个输入集合只有两个值，最好的常数是 `sinh²(ε₀/2)`。它可以从已有的结果推出。
+
+我们没有在文献里找到 `C*` 的公式。让主项接近上确界的随机化器的结构是已知的。说明在 [docs/洗牌与缓冲区猜想.md](docs/洗牌与缓冲区猜想.md) 的 1.7 节和 1.8 节。
 
 ### 3.4 这些结果的级别
 
 - 它们是近期论文里的公开问题。它们不是著名的百年难题。
 - 猜想 12 和克隆定理是正面的结果。它们对实际的隐私会计有直接的用处。
 - BLT 的结果接近经典的有理逼近理论的推论。新的部分是它的应用。
-- 互信息的上界是已知步骤的短组合。提问的作者说他们会单独发表洗牌 DP 的论文，那篇论文可能包含类似的结果。
+- 互信息的第一个上界是已知步骤的短组合。精确的常数用到一个带符号的提升。它的数学工具是标准的。提问的作者说他们会单独发表洗牌 DP 的论文，那篇论文可能包含类似的结果。
 - 文献检查没有找到更早的答案。但是检查不完整。ePrint 2026/667 的两个版本已经核对，都不包含克隆定理。每个文档都有一节列出已知的部分和没有读到的来源。
 
 ---
@@ -397,10 +406,10 @@ lake env lean scripts/AllAxioms.lean
 第三个命令应该打印：
 
 ```
-checked 3210 theorems in DPLean; uses of other axioms: 0 []
+checked 3640 theorems in DPLean; uses of other axioms: 0 []
 ```
 
-这一行的意思是：每一条定理只依赖 `propext`、`Classical.choice` 和 `Quot.sound`。它们是 Lean 的三条标准公理。数字 3210 比 2022 大，因为它也包括 Lean 自动生成的定理。
+这一行的意思是：每一条定理只依赖 `propext`、`Classical.choice` 和 `Quot.sound`。它们是 Lean 的三条标准公理。数字 3640 比 2194 大，因为它也包括 Lean 自动生成的定理。
 
 Lean 的版本是 `v4.34.1`。Mathlib 的版本是 `v4.34.1`。
 
@@ -438,7 +447,7 @@ Lean 的版本是 `v4.34.1`。Mathlib 的版本是 `v4.34.1`。
 
 **写的方法。** 定理的陈述和证明主要是 AI 助手（Claude）写的，一个人负责方向和取舍。Lean 检查了每一个证明。
 
-**为什么还需要审查。** Lean 保证证明没有漏洞。Lean 不保证陈述是我们想说的那件事。所以我们另外用一个不同的模型做了二十次外部审查。这个仓库的 `reviews/` 目录包括其中十一次的结果。别的九次审查也讨论了不在这个仓库里的内容，所以这里没有包括它们。我们从审查的原文里删除了指向本机文件的链接。审查找到过说得太强的句子和不够好的界。我们都改正了。审查没有找到错的完成的定理。它们找到过一个写错的定义条件（在证明以前改正），和很多说得太强的句子。
+**为什么还需要审查。** Lean 保证证明没有漏洞。Lean 不保证陈述是我们想说的那件事。所以我们另外用一个不同的模型做了二十三次外部审查。这个仓库的 `reviews/` 目录包括其中十四次的结果。别的九次审查也讨论了不在这个仓库里的内容，所以这里没有包括它们。我们从审查的原文里删除了指向本机文件的链接。审查找到过说得太强的句子和不够好的界。我们都改正了。审查没有找到错的完成的定理。它们找到过一个写错的定义条件（在证明以前改正），和很多说得太强的句子。
 
 **全部内容的限制。**
 

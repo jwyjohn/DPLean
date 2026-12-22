@@ -94,6 +94,17 @@ import DPLean.Shuffle.BlanketShuffle
 import DPLean.Shuffle.MutualInformation
 import DPLean.Shuffle.MutualInformationTight
 import DPLean.Shuffle.CloneKL
+import DPLean.Shuffle.MutualInfoDensity
+import DPLean.Shuffle.SharpConstant
+import DPLean.Shuffle.KLInterpolation
+import DPLean.Shuffle.SignedLift
+import DPLean.Shuffle.SignedLiftMoment
+import DPLean.Shuffle.ShuffleKL
+import DPLean.Shuffle.ShuffleKLExact
+import DPLean.Shuffle.SharpBound
+import DPLean.Shuffle.ChainLift
+import DPLean.Shuffle.ChainLiftMoment
+import DPLean.Shuffle.SharpBoundChain
 import DPLean.Buffers.LogRatio
 import DPLean.Buffers.Hardy
 import DPLean.Buffers.LowerBound
@@ -128,7 +139,8 @@ A Lean 4 framework for proofs about differentially private LLM training.
   same paper; Ehrhard's inequality.
 * `DPLean.Shuffle`: the stronger clone theorem for all adaptive local randomizers (Theorem 3.1 of
   Feldman, McMillan and Talwar, arXiv 2208.04591), and counterexamples to its parametrised form;
-  bounds for the mutual information and the KL divergence for each number of users.
+  bounds for the mutual information and the KL divergence for each number of users; the exact leading
+  constant of the worst-case mutual information for each fixed `ε₀` (`SharpBound`).
 * `DPLean.Buffers`: a lower bound for the degree in Conjecture 9.1 of arXiv 2404.16706; the
   conjecture is false.
 * `DPLean.Nested`: pairs of two mixtures. A protected group inside one sampled patient; fixed batch
