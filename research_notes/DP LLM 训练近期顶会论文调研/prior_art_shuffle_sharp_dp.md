@@ -1,5 +1,7 @@
 # Prior-art check: the sharp constant C*(ε₀) for mutual information after shuffling (differential-privacy side)
 
+> **Correction, 2026-12-23.** The value max{(E−1)²/E, 2(E−1)²/(E+2)} of Section 2.4 is now a published theorem: D. Stone, 15 December 2026, https://drewstone.github.io/research/shuffling-stronger-clones/, Theorem 24. Two more sources are close to the main claim: the same paper, and A. Shvets, Zenodo 25565067 (23 December 2026). See `prior_art_recheck_group_a.md`.
+
 **Correction (after the codex review of 2026-12-22).** Every sentence below about "two input values" means that the whole input alphabet has two values. If only the target input X₁ is restricted to two values, the constant can be larger: for 3-ary randomized response with E = 3 it is 2/5 > 1/3.
 
 **Later result.** The final theorem has an explicit relative error of order 1/n (a two-sided bound). This is better than the n^{−3/2} remainder of Claim 4 below.

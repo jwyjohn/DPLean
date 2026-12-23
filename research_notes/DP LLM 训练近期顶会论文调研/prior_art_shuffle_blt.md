@@ -1,5 +1,7 @@
 # Prior-art check: stronger clone, variation-ratio, BLT buffers
 
+> **Correction, 2026-12-23.** This note is out of date in two points. The stronger clone theorem (S2) and the failure of its parametrised form (S3) have an earlier public source: D. Stone, 15 December 2026, https://drewstone.github.io/research/shuffling-stronger-clones/ (Theorem 1 and Proposition 28; not peer reviewed). See `prior_art_recheck_group_a.md`.
+
 Date of check: 2026-12-22. Checker: Opus 5.6 subagent. Claims checked: S1 (stronger clone theorem), S2 (consequences), S3 (counterexample to the parametrised form), B (BLT conjecture).
 
 **Labels.** [read] = I opened the full text and read the relevant statements. [skimmed] = I opened the full text and searched it by keyword. [search only] = I saw only a search result, an abstract or metadata. [mine] = my own derivation or computation.

@@ -1,5 +1,7 @@
 # Prior-art check: "remove dominates add" (Conjecture 12 of Lebeda et al.)
 
+> **Correction, 2026-12-23.** This note is out of date in one point: Conjecture 4.3 of 2403.17673 and Conjecture 12 of 2405.20769 both have an earlier public proof with Lean code (SOTA project of Continuable Intelligence, 5 December 2026). See `prior_art_single_crossover.md`.
+
 Date of check: 2026-12-22. Checker: Opus 5.6 subagent.
 
 **Claim checked (C12).** arXiv 2405.20769, Conjecture 12. For the Poisson-subsampled Gaussian, for all k, γ, σ and all ε ≥ 0:

@@ -1,5 +1,7 @@
 # Prior art check: open conjectures in DP-SGD accounting (2022–2026)
 
+> **Correction, 2026-12-23.** This note is out of date in one point: Conjecture 4.3 of 2403.17673 and Conjecture 12 of 2405.20769 both have an earlier public proof with Lean code (SOTA project of Continuable Intelligence, 5 December 2026). See `prior_art_single_crossover.md`.
+
 Checked 2026-12-21 by web search and reading primary sources (arXiv HTML/PDF, Zenodo, GitHub). Out of scope: σ_ELS ≤ K·σ_ULS (Charles et al., 2407.07737), which a separate note covers.
 Conventions: quotes are verbatim from the primary source unless marked. UNVERIFIED means not confirmed in a primary source, or not peer reviewed and not checked by us. "Status" means status as of 2026-12-21.
 
