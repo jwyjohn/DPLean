@@ -170,6 +170,20 @@ import DPLean.Sampling.PrivateSampler
 import DPLean.OneDirection.CrossingRange
 import DPLean.OneDirection.DPSGDCrossing
 import DPLean.OneDirection.StrictCrossing
+import DPLean.Correlated.CircularNested
+import DPLean.Correlated.Frustrated
+import DPLean.Correlated.SamplerOrder
+import DPLean.Extraction.Attain
+import DPLean.Extraction.Basic
+import DPLean.Extraction.Gaussian
+import DPLean.Extraction.Maximum
+import DPLean.Extraction.OneGuess
+import DPLean.Extraction.Replace
+import DPLean.Sampling.ConvexOrder
+import DPLean.Sampling.ConvexOrderKL
+import DPLean.Sampling.ConvexOrderLimits
+import DPLean.Sampling.FixedEpochs
+import DPLean.Sampling.UserSamplingConjecture
 
 /-!
 # DPLean
