@@ -160,7 +160,7 @@ Lean 不检查一件事：定理的陈述是不是我们想说的那件事。所
 - 当 `ε₀` 大的时候，误差项很大。例如 `ε₀ = 4` 时，`n` 要至少是 18088，新的上界才比旧的上界小。
 - 如果整个输入集合只有两个值，最好的常数是 `sinh²(ε₀/2)`。它可以从已有的结果推出。
 
-我们没有在文献里找到 `C*` 的公式。让主项接近上确界的随机化器的结构是已知的。最接近的两个新来源是：Stone 的同一篇文章的定理 24（比较两个输入的曲棍球棒曲线，主项的最好常数）；Shvets 的 [Zenodo 25565067](https://zenodo.org/records/25565067)（2026 年 12 月 23 日；二阶 Rényi 散度的精确最大值）。它们不讨论互信息，也没有 `C*`。从它们出发，推导可能很短。所以这个结果撞车的风险很高。说明在 [docs/洗牌与缓冲区猜想.md](docs/洗牌与缓冲区猜想.md) 的 1.7 节和 1.8 节。
+我们没有在文献里找到 `C*` 的公式。让主项接近上确界的随机化器的结构是已知的。最接近的两个新来源是：Stone 的同一篇文章的定理 24（比较两个输入的曲棍球棒曲线，主项的最好常数）；Shvets 的 [Zenodo 25565067](https://zenodo.org/records/25565067)（2026 年 12 月 23 日；二阶 Rényi 散度的精确最大值；第 3 版是 [25578582](https://zenodo.org/records/25578582)，作者说它的全部定理已用 Lean 4 形式化，我们没有检查那份代码）。它们不讨论互信息，也没有 `C*`。从它们出发，推导可能很短。所以这个结果撞车的风险很高。说明在 [docs/洗牌与缓冲区猜想.md](docs/洗牌与缓冲区猜想.md) 的 1.7 节和 1.8 节。
 
 ### 3.4 随机分配和泊松抽样
 
@@ -779,7 +779,7 @@ Lean 的版本是 `v4.34.1`。Mathlib 的版本是 `v4.34.1`。
 - 专著 arXiv:2506.08201（猜想 4.7 的来源）；Kalinin 等，arXiv:2505.12128。
 - Feldman、McMillan、Talwar。*Stronger Privacy Amplification by Shuffling for Rényi and Approximate Differential Privacy*。arXiv:2208.04591。
 - Stone。*The stronger clone bound for privacy amplification by shuffling holds for every local randomizer*。2026 年 12 月 15 日。https://drewstone.github.io/research/shuffling-stronger-clones/ （更强的克隆定理的更早的证明；没有同行评审）
-- Shvets。*Exact order-two Rényi privacy amplification by shuffling*。Zenodo 25565067，2026 年 12 月 23 日。（没有同行评审）
+- Shvets。*Exact order-two Rényi privacy amplification by shuffling*。Zenodo 25565067（第 1 版）和 25578582（第 3 版），2026 年 12 月 23 日。（没有同行评审；作者说第 3 版的全部定理已用 Lean 4 形式化）
 - Balle、Bell、Gascón、Nissim。*The Privacy Blanket of the Shuffle Model*。arXiv:1903.02837。
 - Su、Cheng、Wang。arXiv:2511.15051 和 ePrint 2026/667。（3.3 节的问题的来源）
 - Dvijotham、McMahan、Pillutla、Steinke、Thakurta。*Efficient and Near-Optimal Noise Generation for Streaming Differential Privacy*。arXiv:2404.16706。（猜想 9.1 的来源）
