@@ -211,6 +211,24 @@ import DPLean.Selection.VotePermuteFlip
 import DPLean.Correlated.CircularNestedThree
 import DPLean.Sampling.FixedEpochsReal
 import DPLean.Sampling.JointSchedule
+import DPLean.Auditing.PrintedBound
+import DPLean.Auditing.UserLevelApprox
+import DPLean.Auditing.ManyUsersTwo
+import DPLean.Auditing.TwoSided
+import DPLean.Auditing.GridMean
+import DPLean.Auditing.GridTwoRows
+import DPLean.Auditing.GridTwoThree
+import DPLean.Auditing.BoxTwoTwoTwo
+import DPLean.Prediction.FixedOrderMixing
+import DPLean.Prediction.FusionBound
+import DPLean.Selection.NucleusProfile
+import DPLean.Selection.MinP
+import DPLean.Sampling.ClientFirstBound
+import DPLean.Sampling.ClientSampleBound
+import DPLean.Sampling.TwoLevelHospital
+import DPLean.Sampling.TwoLevelPatient
+import DPLean.DiscreteGaussian.VectorStrict
+import DPLean.DiscreteGaussian.WorstDirection
 
 /-!
 # DPLean
@@ -242,5 +260,18 @@ A Lean 4 framework for proofs about differentially private LLM training.
   conjecture is false.
 * `DPLean.Nested`: pairs of two mixtures. A protected group inside one sampled patient; fixed batch
   sizes with zero-out adjacency (a conjecture in Section 3.2 of arXiv 2508.15089).
+* `DPLean.Auditing`: one-run privacy audits. The exact record-level bound; user-level audits; the printed approximate-DP bound of
+  arXiv 2305.08846 and the range where it is valid (`PrintedBound`); approximate DP at user level (`UserLevelApprox`); exact tails
+  for many users with two canaries (`ManyUsersTwo`); the two-sided audit (`TwoSided`); two and three privacy units together
+  (`OverlappingUnits`, `GridMean`, `GridTwoRows`, `GridTwoThree`, `BoxTwoTwoTwo`).
+* `DPLean.Selection`: private selection and decoding. Exact parameters of softmax sampling and permute-and-flip on clipped scores;
+  truncated decoding (`Nucleus`, `NucleusOdd`, `NucleusProfile`, `MinP`).
+* `DPLean.Prediction`: private prediction by mixing with a public law. A Rényi constraint at one fixed order gives no bound
+  between the outputs (`FixedOrderMixing`, `FusionBound`).
+* `DPLean.Sampling`: convex order of sampling schemes; two-level sampling (hospital, then patient) against flat sampling at
+  hospital level and at patient level (`TwoLevelHospital`, `TwoLevelPatient`); two printed bounds for client sampling
+  (`ClientFirstBound`, `ClientSampleBound`).
+* `DPLean.DiscreteGaussian`, `DPLean.Lattice`: the exact Gaussian DP parameter of integer noise; vector queries (`Vector`,
+  `VectorStrict`, `WorstDirection`).
 * `DPLean.Examples`: short examples of the use of the framework.
 -/

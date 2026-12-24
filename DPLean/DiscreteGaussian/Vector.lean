@@ -22,8 +22,9 @@ file combines the coordinates with the composition theorem of Gaussian DP.
   coordinate. `symIndist_gdp_dgVecShift_single_iff`: for a shift in one coordinate the parameter `dgMuShift a |n|` is exact.
 
 Limits. For a shift in two or more coordinates, `dgMuVec a D` is an upper bound. This file does not give the exact parameter of
-the vector pair. The statement "the pair is not `(‖D‖₂ / σ)`-GDP for each `D ≠ 0`" has a proof on paper only. Sums of discrete
-Gaussian numbers, modular arithmetic and sampling are not covered.
+the vector pair. `DPLean.DiscreteGaussian.VectorStrict` shows that the bound is then not the exact parameter
+(`exists_lt_dgMuVec_symIndist`), and that the pair is not `(‖D‖₂ / σ)`-GDP for each `D ≠ 0`
+(`norm_mul_lt_of_indist_dgVecShift`). Sums of discrete Gaussian numbers, modular arithmetic and sampling are not covered.
 
 In a search on 23 December 2026 we did not find the constant `Δ · μ*` for vectors in the literature. The step from one coordinate
 to vectors is the usual composition theorem of Gaussian DP (Dong, Roth and Su, arXiv 1905.02383).
