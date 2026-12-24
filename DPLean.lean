@@ -229,6 +229,34 @@ import DPLean.Sampling.TwoLevelHospital
 import DPLean.Sampling.TwoLevelPatient
 import DPLean.DiscreteGaussian.VectorStrict
 import DPLean.DiscreteGaussian.WorstDirection
+import DPLean.Auditing.PowerCeiling
+import DPLean.Auditing.TradeoffAuditExact
+import DPLean.Auditing.ProfileInfimum
+import DPLean.Selection.TopKProfile
+import DPLean.Selection.AdaptiveTruncation
+import DPLean.Selection.MinPProfile
+import DPLean.Selection.GumbelTopKRelease
+import DPLean.Selection.LimitedDomainVote
+import DPLean.Selection.KeywordStability
+import DPLean.Prediction.ProductDecoder
+import DPLean.Sampling.TwoLevelMultiStep
+import DPLean.Sampling.RandomRoundsBound
+import DPLean.Sampling.TwoLevelReversal
+import DPLean.Sampling.TwoLevelThreeCrossings
+import DPLean.Sampling.SiloUserNaive
+import DPLean.Sampling.RecordCountLimit
+import DPLean.Sampling.RecordCountCrossing
+import DPLean.DiscreteGaussian.WorstDirectionTwo
+import DPLean.DiscreteGaussian.SumOfNoise
+import DPLean.DiscreteGaussian.DistributedPrinted
+import DPLean.Noise.BinomialPrintedBound
+import DPLean.Noise.ClassicalGaussianRange
+import DPLean.Noise.TokenDependentNoise
+import DPLean.Noise.GaussianNecessaryScale
+import DPLean.Renyi.NormRelease
+import DPLean.PostTraining.LabelDPPrintedBound
+import DPLean.PostTraining.RandomizedLabelsGDP
+import DPLean.PostTraining.ObjectivePerturbationLabels
 
 /-!
 # DPLean
@@ -241,7 +269,8 @@ A Lean 4 framework for proofs about differentially private LLM training.
   the main bounds are exact (`GaussianTight`, `PureTight`).
 * `DPLean.Paper`: the six results of the multi-grouping DP paper.
 * `DPLean.PostTraining`: post-training mechanisms (coverage, PATE, pipelines, split
-  trade-off).
+  trade-off); label privacy: a printed bound for preference learning (`LabelDPPrintedBound`), randomized labels followed by
+  Gaussian-private training (`RandomizedLabelsGDP`), objective perturbation (`ObjectivePerturbationLabels`).
 * `DPLean.Literature`: results of recent papers restated in the framework (auditing,
   cluster sampling, the matrix mechanism, label profiles, group sampling, privacy units,
   alignment pipelines, amplification for the replace relation), and results on
@@ -263,15 +292,26 @@ A Lean 4 framework for proofs about differentially private LLM training.
 * `DPLean.Auditing`: one-run privacy audits. The exact record-level bound; user-level audits; the printed approximate-DP bound of
   arXiv 2305.08846 and the range where it is valid (`PrintedBound`); approximate DP at user level (`UserLevelApprox`); exact tails
   for many users with two canaries (`ManyUsersTwo`); the two-sided audit (`TwoSided`); two and three privacy units together
-  (`OverlappingUnits`, `GridMean`, `GridTwoRows`, `GridTwoThree`, `BoxTwoTwoTwo`).
+  (`OverlappingUnits`, `GridMean`, `GridTwoRows`, `GridTwoThree`, `BoxTwoTwoTwo`); a ceiling for the power of every audit
+  (`PowerCeiling`); the audit under a whole trade-off curve or privacy profile (`TradeoffAuditExact`, `ProfileInfimum`).
 * `DPLean.Selection`: private selection and decoding. Exact parameters of softmax sampling and permute-and-flip on clipped scores;
-  truncated decoding (`Nucleus`, `NucleusOdd`, `NucleusProfile`, `MinP`).
+  truncated decoding (`Nucleus`, `NucleusOdd`, `NucleusProfile`, `MinP`, `TopKProfile`, `MinPProfile`, `AdaptiveTruncation`);
+  one released item after a top-`k` selection (`GumbelTopKRelease`); a vote with a limited domain (`LimitedDomainVote`); the
+  stability of a keyword set at patient level (`KeywordStability`).
 * `DPLean.Prediction`: private prediction by mixing with a public law. A Rényi constraint at one fixed order gives no bound
-  between the outputs (`FixedOrderMixing`, `FusionBound`).
+  between the outputs (`FixedOrderMixing`, `FusionBound`); a product of projected laws (`ProductDecoder`).
 * `DPLean.Sampling`: convex order of sampling schemes; two-level sampling (hospital, then patient) against flat sampling at
   hospital level and at patient level (`TwoLevelHospital`, `TwoLevelPatient`); two printed bounds for client sampling
-  (`ClientFirstBound`, `ClientSampleBound`).
+  (`ClientFirstBound`, `ClientSampleBound`); many steps with a participation schedule (`TwoLevelMultiStep`, `TwoLevelReversal`,
+  `TwoLevelThreeCrossings`); a printed server bound for random participation (`RandomRoundsBound`); a printed bound for users
+  across silos (`SiloUserNaive`); a patient with many records (`RecordCountLimit`, `RecordCountCrossing`).
 * `DPLean.DiscreteGaussian`, `DPLean.Lattice`: the exact Gaussian DP parameter of integer noise; vector queries (`Vector`,
-  `VectorStrict`, `WorstDirection`).
+  `VectorStrict`, `WorstDirection`, `WorstDirectionTwo`); sums of discrete Gaussians (`SumOfNoise`); a printed bound for the
+  distributed discrete Gaussian (`DistributedPrinted`).
+* `DPLean.Renyi`: Rényi divergence at group level; the release of the norm of a noisy vector, where a local amplification factor
+  holds for all inputs exactly at orders up to 2 (`NormRelease`).
+* `DPLean.Noise`: a printed bound for the binomial mechanism (`BinomialPrintedBound`); the exact range of the classical
+  calibration of the Gaussian mechanism (`ClassicalGaussianRange`); noise with a scale that depends on the token
+  (`TokenDependentNoise`); the exact range of `δ` for the necessary noise scale `Δ/√(2ε)` (`GaussianNecessaryScale`).
 * `DPLean.Examples`: short examples of the use of the framework.
 -/
