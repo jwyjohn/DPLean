@@ -201,6 +201,16 @@ import DPLean.Auditing.UserLevelIndependent
 import DPLean.DiscreteGaussian.Shift
 import DPLean.DiscreteGaussian.Vector
 import DPLean.Selection.Nucleus
+import DPLean.Selection.VoteSoftmax
+import DPLean.Auditing.OverlappingUnits
+import DPLean.Auditing.TwoUsersExact
+import DPLean.Auditing.RecursionTwo
+import DPLean.Selection.NucleusOdd
+import DPLean.Lattice.Criterion
+import DPLean.Selection.VotePermuteFlip
+import DPLean.Correlated.CircularNestedThree
+import DPLean.Sampling.FixedEpochsReal
+import DPLean.Sampling.JointSchedule
 
 /-!
 # DPLean
