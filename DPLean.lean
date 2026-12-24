@@ -199,6 +199,8 @@ import DPLean.Selection.BoxDominance
 import DPLean.Auditing.UserLevelExample
 import DPLean.Auditing.UserLevelIndependent
 import DPLean.DiscreteGaussian.Shift
+import DPLean.DiscreteGaussian.Vector
+import DPLean.Selection.Nucleus
 
 /-!
 # DPLean
