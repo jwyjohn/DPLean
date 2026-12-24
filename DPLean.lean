@@ -179,6 +179,8 @@ import DPLean.Extraction.Gaussian
 import DPLean.Extraction.Maximum
 import DPLean.Extraction.OneGuess
 import DPLean.Extraction.Replace
+import DPLean.Extraction.MultiTurnSecret
+import DPLean.Extraction.SecretComposition
 import DPLean.Sampling.ConvexOrder
 import DPLean.Sampling.ConvexOrderKL
 import DPLean.Sampling.ConvexOrderLimits
@@ -242,6 +244,10 @@ import DPLean.Selection.LimitedDomainVote
 import DPLean.Selection.FindBestK
 import DPLean.Selection.BoxNoDominatingPair
 import DPLean.Selection.KeywordStability
+import DPLean.Selection.BestOfKPatient
+import DPLean.Selection.BestOfKProfile
+import DPLean.Selection.BucketExponential
+import DPLean.Selection.GaussianWinnerSup
 import DPLean.Prediction.ProductDecoder
 import DPLean.Sampling.TwoLevelMultiStep
 import DPLean.Sampling.RandomRoundsBound
@@ -253,6 +259,9 @@ import DPLean.Sampling.RealizedDivisor
 import DPLean.Sampling.SiloUserNaive
 import DPLean.Sampling.RecordCountLimit
 import DPLean.Sampling.RecordCountCrossing
+import DPLean.Sampling.AveragedNotes
+import DPLean.Sampling.LocalStepsAggregation
+import DPLean.Sampling.NestedCaps
 import DPLean.DiscreteGaussian.WorstDirectionTwo
 import DPLean.DiscreteGaussian.SumOfNoise
 import DPLean.DiscreteGaussian.DistributedPrinted
@@ -260,12 +269,17 @@ import DPLean.Noise.BinomialPrintedBound
 import DPLean.Noise.ClassicalGaussianRange
 import DPLean.Noise.TokenDependentNoise
 import DPLean.Noise.GaussianNecessaryScale
+import DPLean.Noise.PowerIterationRelease
+import DPLean.Noise.SecretSketch
+import DPLean.Noise.TruncatedLaplaceVector
 import DPLean.Renyi.NormRelease
 import DPLean.PostTraining.LabelDPPrintedBound
 import DPLean.PostTraining.RandomizedLabelsGDP
 import DPLean.PostTraining.ObjectivePerturbationLabels
 import DPLean.PostTraining.AnnotatorMinimax
 import DPLean.PostTraining.RankingRelease
+import DPLean.PostTraining.CountCenterRelease
+import DPLean.PostTraining.ExactSizeHistogram
 
 /-!
 # DPLean
@@ -309,7 +323,9 @@ A Lean 4 framework for proofs about differentially private LLM training.
   truncated decoding (`Nucleus`, `NucleusOdd`, `NucleusProfile`, `MinP`, `TopKProfile`, `MinPProfile`, `AdaptiveTruncation`);
   one released item after a top-`k` selection (`GumbelTopKRelease`); a vote with a limited domain (`LimitedDomainVote`); the
   stability of a keyword set at patient level (`KeywordStability`); a printed bound for the private choice of the number of
-  keywords (`FindBestK`); dominating pairs inside the box of clipped scores (`BoxNoDominatingPair`).
+  keywords (`FindBestK`); dominating pairs inside the box of clipped scores (`BoxNoDominatingPair`); private tuning with a random number
+  of runs, for a patient with many records (`BestOfKPatient`) and with an exact profile (`BestOfKProfile`); a printed bound for a
+  bucketized exponential mechanism (`BucketExponential`); the winner of a noisy vote (`GaussianWinnerSup`).
 * `DPLean.Prediction`: private prediction by mixing with a public law. A Rényi constraint at one fixed order gives no bound
   between the outputs (`FixedOrderMixing`, `FusionBound`); a product of projected laws (`ProductDecoder`).
 * `DPLean.Sampling`: convex order of sampling schemes; two-level sampling (hospital, then patient) against flat sampling at
@@ -318,7 +334,9 @@ A Lean 4 framework for proofs about differentially private LLM training.
   `TwoLevelThreeCrossings`); a printed server bound for random participation (`RandomRoundsBound`); a printed bound for users
   across silos (`SiloUserNaive`); a patient with many records (`RecordCountLimit`, `RecordCountCrossing`); the split
   of a fixed sampling rate between two levels (`TwoLevelSplit`); a fixed against a random number of participations
-  (`FixedCountCrossing`); a printed server bound with the realized divisor (`RealizedDivisor`).
+  (`FixedCountCrossing`); a printed server bound with the realized divisor (`RealizedDivisor`); contribution caps for patients,
+  clinicians and hospitals (`NestedCaps`); a clinician when the notes of each patient are averaged (`AveragedNotes`); a printed bound
+  for federated training with many local steps (`LocalStepsAggregation`).
 * `DPLean.DiscreteGaussian`, `DPLean.Lattice`: the exact Gaussian DP parameter of integer noise; vector queries (`Vector`,
   `VectorStrict`, `WorstDirection`, `WorstDirectionTwo`); sums of discrete Gaussians (`SumOfNoise`); a printed bound for the
   distributed discrete Gaussian (`DistributedPrinted`).
@@ -326,6 +344,8 @@ A Lean 4 framework for proofs about differentially private LLM training.
   holds for all inputs exactly at orders up to 2 (`NormRelease`).
 * `DPLean.Noise`: a printed bound for the binomial mechanism (`BinomialPrintedBound`); the exact range of the classical
   calibration of the Gaussian mechanism (`ClassicalGaussianRange`); noise with a scale that depends on the token
-  (`TokenDependentNoise`); the exact range of `δ` for the necessary noise scale `Δ/√(2ε)` (`GaussianNecessaryScale`).
+  (`TokenDependentNoise`); the exact range of `δ` for the necessary noise scale `Δ/√(2ε)` (`GaussianNecessaryScale`); three more
+  printed bounds: truncated Laplace noise on a word vector (`TruncatedLaplaceVector`), a secret sketch of a gradient (`SecretSketch`),
+  one noisy power iteration (`PowerIterationRelease`).
 * `DPLean.Examples`: short examples of the use of the framework.
 -/
