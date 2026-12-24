@@ -184,6 +184,21 @@ import DPLean.Sampling.ConvexOrderKL
 import DPLean.Sampling.ConvexOrderLimits
 import DPLean.Sampling.FixedEpochs
 import DPLean.Sampling.UserSamplingConjecture
+import DPLean.DiscreteGaussian.Basic
+import DPLean.DiscreteGaussian.Tradeoff
+import DPLean.DiscreteGaussian.Cell
+import DPLean.DiscreteGaussian.Centre
+import DPLean.Selection.BoxSoftmax
+import DPLean.Selection.BoxPermuteFlip
+import DPLean.Selection.BoxReversal
+import DPLean.Sampling.BinomialTVRatio
+import DPLean.Sampling.UserSamplingAllRates
+import DPLean.Auditing.UserLevel
+import DPLean.Selection.BoxReversalRatio
+import DPLean.Selection.BoxDominance
+import DPLean.Auditing.UserLevelExample
+import DPLean.Auditing.UserLevelIndependent
+import DPLean.DiscreteGaussian.Shift
 
 /-!
 # DPLean

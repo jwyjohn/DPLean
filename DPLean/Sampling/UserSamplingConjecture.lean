@@ -40,7 +40,7 @@ noncomputable def mixTV (w v : ι → ℝ) : ℝ := (∫ z, |mixRatio w v z - 1|
 
 private lemma continuous_stepRatio (a : ℝ) : Continuous (stepRatio a) := by unfold stepRatio; fun_prop
 
-private lemma continuous_mixRatio (w v : ι → ℝ) : Continuous (mixRatio w v) := by
+theorem continuous_mixRatio (w v : ι → ℝ) : Continuous (mixRatio w v) := by
   unfold mixRatio
   exact continuous_finsetSum _ fun i _ => (continuous_stepRatio (v i)).const_mul _
 
@@ -50,7 +50,7 @@ private lemma integrable_stepRatio (a : ℝ) : Integrable (stepRatio a) (gaussia
   rw [h]
   exact (integrable_exp_mul_gaussianReal _).const_mul _
 
-private lemma integrable_mixRatio (w v : ι → ℝ) : Integrable (mixRatio w v) (gaussianReal 0 1) := by
+theorem integrable_mixRatio (w v : ι → ℝ) : Integrable (mixRatio w v) (gaussianReal 0 1) := by
   unfold mixRatio
   exact integrable_finsetSum _ fun i _ => (integrable_stepRatio (v i)).const_mul _
 
@@ -76,13 +76,13 @@ private lemma setIntegral_stepRatio (a : ℝ) {s : Set ℝ} (hs : MeasurableSet 
       (ae_of_all _ fun z => (Real.exp_pos _).le),
     ENNReal.toReal_ofReal (integral_nonneg fun z => show 0 ≤ stepRatio a z from (Real.exp_pos _).le)]
 
-private lemma mixGauss_real {w : ι → ℝ} (hw : ∀ i, 0 ≤ w i) (v : ι → ℝ) (A : Set ℝ) :
+theorem mixGauss_real {w : ι → ℝ} (hw : ∀ i, 0 ≤ w i) (v : ι → ℝ) (A : Set ℝ) :
     (mixGauss w v).real A = ∑ i, w i * (gaussianReal (v i) 1).real A := by
   simp only [mixGauss, measureReal_def, Measure.coe_finsetSum, Finset.sum_apply, Measure.smul_apply, smul_eq_mul]
   rw [ENNReal.toReal_sum fun i _ => ENNReal.mul_ne_top ENNReal.ofReal_ne_top (measure_ne_top _ _)]
   exact Finset.sum_congr rfl fun i _ => by rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (hw i)]
 
-private lemma setIntegral_mixRatio_sub_one {w : ι → ℝ} (hw : ∀ i, 0 ≤ w i) (v : ι → ℝ) {A : Set ℝ} (hA : MeasurableSet A) :
+theorem setIntegral_mixRatio_sub_one {w : ι → ℝ} (hw : ∀ i, 0 ≤ w i) (v : ι → ℝ) {A : Set ℝ} (hA : MeasurableSet A) :
     ∫ z in A, (mixRatio w v z - 1) ∂(gaussianReal 0 1) = (mixGauss w v).real A - (gaussianReal 0 1).real A := by
   rw [integral_sub (integrable_mixRatio w v).integrableOn (integrable_const 1), setIntegral_const, smul_eq_mul, mul_one,
     mixGauss_real hw]
@@ -253,7 +253,7 @@ theorem stepTV_lt_binomial_mixTV {K : ℕ} (hK : 2 ≤ K) {a : ℝ} (ha : 0 < a)
 noncomputable def tvNoise (w x : ι → ℝ) (δ : ℝ) : ℝ := sInf {σ : ℝ | 0 < σ ∧ mixTV w (fun i => x i / σ) ≤ δ}
 
 /-- `mixTV` is continuous in the shifts (dominated convergence). -/
-private lemma continuous_mixTV {w : ι → ℝ} (hw : ∀ i, 0 ≤ w i) (hw1 : ∑ i, w i = 1) : Continuous (mixTV w) := by
+theorem continuous_mixTV {w : ι → ℝ} (hw : ∀ i, 0 ≤ w i) (hw1 : ∑ i, w i = 1) : Continuous (mixTV w) := by
   refine continuous_iff_continuousAt.2 fun v₀ => ?_
   unfold mixTV
   refine ContinuousAt.div_const ?_ 2
@@ -289,7 +289,7 @@ private lemma continuous_mixTV {w : ι → ℝ} (hw : ∀ i, 0 ≤ w i) (hw1 : �
     unfold mixRatio stepRatio
     fun_prop
 
-private lemma mixTV_zero {w : ι → ℝ} (hw1 : ∑ i, w i = 1) : mixTV w (fun _ => 0) = 0 := by
+theorem mixTV_zero {w : ι → ℝ} (hw1 : ∑ i, w i = 1) : mixTV w (fun _ => 0) = 0 := by
   simp [mixTV, mixRatio, stepRatio, hw1]
 
 /-- **Conjecture 1 of arXiv 2407.07737 fails at `ε = 0`.** One step, `p = 1/2`, `K ≥ 2` records for each user, `0 < δ < 1/2`:

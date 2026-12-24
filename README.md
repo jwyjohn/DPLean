@@ -2,7 +2,7 @@
 
 DPLean 是一个 Lean 4 库。它研究"带差分隐私的大语言模型训练"。库里的每一条定理都有机器检查的证明。
 
-> **English summary.** DPLean is a Lean 4 + Mathlib library of machine-checked proofs about differentially private (DP) training of language models. Its focus is on privacy units that overlap (record, user or patient, annotator, hospital). It has 186 files and 3832 named theorems and lemmas, no `sorry`, and no axioms beyond the three standard axioms of Lean. Main contents: (0) answers to open statements in recent papers: a proof of Conjecture 12 of Lebeda, Regehr, Kamath and Steinke (arXiv:2405.20769; for the Poisson-subsampled Gaussian mechanism the remove direction dominates the add direction for every ε ≥ 0; **correction of 23 December 2026: an earlier public Lean proof exists**, in the [SOTA project of Continuable Intelligence](https://github.com/continuable-intelligence/continuable-intelligence-mathematical-results/tree/main/problems/subsampled-gaussian-privacy), dated 5 December 2026, and it uses the same tool, Ehrhard's inequality; our proof is independent but not the first), an extension to arbitrary random shifts, with corresponding worst-case bounds for adaptive, patient-level and multi-group training; a counterexample to the substitution conjecture of the same paper; a proof, for the hockey-stick divergence, of the stronger clone theorem of Feldman, McMillan and Talwar (arXiv:2208.04591) for all position-dependent adaptive ε₀-DP local randomizers, and a counterexample to its parametrised form (**correction of 23 December 2026: an earlier public proof exists**, by D. Stone, [dated 15 December 2026](https://drewstone.github.io/research/shuffling-stronger-clones/); it has the same main idea and a counterexample from the same family; it is not peer reviewed and we saw no formal proof of it; our proof is of 22 December and is checked in Lean); a disproof of Conjecture 9.1 of arXiv:2404.16706; the exact leading constant for each fixed ε₀ ≥ 0, and two-sided bounds for n ≥ 2, for the supremum of one user's mutual information with the shuffled reports over finite alphabets, with the other inputs fixed and all users independently applying the same non-adaptive ε₀-DP local randomizer; tighter accounting for a protected group inside a sampled patient and for fixed batch sizes with zero-out adjacency; **results of 23 December 2026** on random allocation (each example takes part in k uniformly chosen steps out of T) against Poisson sampling at the same rate k/T, for Gaussian noise: in the add direction the allocation has a strictly larger δ for every ε ≥ 0, every σ > 0 and every 1 ≤ k < T in one epoch (this answers a question in arXiv:2412.16802, which arXiv:2609.01944 had settled for small σ), while both directions of its Rényi divergence are at most the remove direction of Poisson sampling for all real orders α ≥ 3/2 and every k, T and number of epochs (also for every strongly Rayleigh sampling scheme), and the exact threshold order is 1 + (T−k)/(2k(T−1)) for every 1 ≤ k ≤ T/2 (3/2 for k = 1; machine-checked for k = 1 and T = 2k; for 2 ≤ k < T/2 the upper bound has a paper proof with an integer certificate, audited but not in Lean); for arbitrary independent noise with one law, the remove-direction comparison holds for all real orders α ≥ 2, and also for 1 < α < 2 if α(α−1)k(T−k)/T ≥ 2 (a part of open problem O5 of arXiv:2609.01944; for k = 1 a Rényi form of the add-direction comparison, for arbitrary noise, was posted one day earlier by Vats, Zenodo 25511848); a counterexample to Conjecture 6.2 of arXiv:2602.09338 on records that belong to several users; and counterexamples to two conjectures about optimal matrix mechanisms with several participations. Apart from Conjecture 12 and the stronger clone theorem, we did not find earlier proofs of these answers, but our literature search is not complete: it missed these two sources at first. (1) machine-checked counterexamples to the "for all ε, δ, T, p, K" statement of Conjecture 1 in the arXiv preprint of Charles et al., *Fine-Tuning Large Language Models with User-Level Differential Privacy* (arXiv:2407.07737v1; the published IEEE SaTML 2025 version does not contain this conjecture), and a sufficient condition for the one-step comparison at a fixed noise multiplier; we have not resolved the comparison in the practical parameter range. (2) A framework with a full proof of the Gaussian-DP composition theorem and its tightness, an exact (if and only if) form of amplification by sampling for the mixture experiment, and group-level DP-SGD bounds for several overlapping groupings. (3) Further theorems; most of them formalise known results or direct corollaries, and this README says which. Added on 23 December 2026 (afternoon): the exact value of the extraction risk under f-DP for an arbitrary prior, list budget and number of copies of the secret (an open question in arXiv:2608.27782; the upper bound is known, the attainment is our part), with a closed form under Gaussian DP; a convex-order comparison for Rényi divergences of Gaussian location mixtures, with corollaries for the batch size, for a fixed number of epochs, for samplers of a user with several records, and for Lemma 1 of arXiv:2407.07737 at real orders; and, for correlated noise with sampling, a three-step example in which adaptive inputs have a larger Rényi divergence of order 2 than every fixed input sequence (the adaptive reduction is stated as open in arXiv:2609.01944), with an order-2 comparison of two participation samplers of arXiv:2610.12712. The text below is in simple Chinese.
+> **English summary.** DPLean is a Lean 4 + Mathlib library of machine-checked proofs about differentially private (DP) training of language models. Its focus is on privacy units that overlap (record, user or patient, annotator, hospital). It has 201 files and 4098 named theorems and lemmas, no `sorry`, and no axioms beyond the three standard axioms of Lean. Main contents: (0) answers to open statements in recent papers: a proof of Conjecture 12 of Lebeda, Regehr, Kamath and Steinke (arXiv:2405.20769; for the Poisson-subsampled Gaussian mechanism the remove direction dominates the add direction for every ε ≥ 0; **correction of 23 December 2026: an earlier public Lean proof exists**, in the [SOTA project of Continuable Intelligence](https://github.com/continuable-intelligence/continuable-intelligence-mathematical-results/tree/main/problems/subsampled-gaussian-privacy), dated 5 December 2026, and it uses the same tool, Ehrhard's inequality; our proof is independent but not the first), an extension to arbitrary random shifts, with corresponding worst-case bounds for adaptive, patient-level and multi-group training; a counterexample to the substitution conjecture of the same paper; a proof, for the hockey-stick divergence, of the stronger clone theorem of Feldman, McMillan and Talwar (arXiv:2208.04591) for all position-dependent adaptive ε₀-DP local randomizers, and a counterexample to its parametrised form (**correction of 23 December 2026: an earlier public proof exists**, by D. Stone, [dated 15 December 2026](https://drewstone.github.io/research/shuffling-stronger-clones/); it has the same main idea and a counterexample from the same family; it is not peer reviewed and we saw no formal proof of it; our proof is of 22 December and is checked in Lean); a disproof of Conjecture 9.1 of arXiv:2404.16706; the exact leading constant for each fixed ε₀ ≥ 0, and two-sided bounds for n ≥ 2, for the supremum of one user's mutual information with the shuffled reports over finite alphabets, with the other inputs fixed and all users independently applying the same non-adaptive ε₀-DP local randomizer; tighter accounting for a protected group inside a sampled patient and for fixed batch sizes with zero-out adjacency; **results of 23 December 2026** on random allocation (each example takes part in k uniformly chosen steps out of T) against Poisson sampling at the same rate k/T, for Gaussian noise: in the add direction the allocation has a strictly larger δ for every ε ≥ 0, every σ > 0 and every 1 ≤ k < T in one epoch (this answers a question in arXiv:2412.16802, which arXiv:2609.01944 had settled for small σ), while both directions of its Rényi divergence are at most the remove direction of Poisson sampling for all real orders α ≥ 3/2 and every k, T and number of epochs (also for every strongly Rayleigh sampling scheme), and the exact threshold order is 1 + (T−k)/(2k(T−1)) for every 1 ≤ k ≤ T/2 (3/2 for k = 1; machine-checked for k = 1 and T = 2k; for 2 ≤ k < T/2 the upper bound has a paper proof with an integer certificate, audited but not in Lean); for arbitrary independent noise with one law, the remove-direction comparison holds for all real orders α ≥ 2, and also for 1 < α < 2 if α(α−1)k(T−k)/T ≥ 2 (a part of open problem O5 of arXiv:2609.01944; for k = 1 a Rényi form of the add-direction comparison, for arbitrary noise, was posted one day earlier by Vats, Zenodo 25511848); a counterexample to Conjecture 6.2 of arXiv:2602.09338 on records that belong to several users; and counterexamples to two conjectures about optimal matrix mechanisms with several participations. Apart from Conjecture 12 and the stronger clone theorem, we did not find earlier proofs of these answers, but our literature search is not complete: it missed these two sources at first. (1) machine-checked counterexamples to the "for all ε, δ, T, p, K" statement of Conjecture 1 in the arXiv preprint of Charles et al., *Fine-Tuning Large Language Models with User-Level Differential Privacy* (arXiv:2407.07737v1; the published IEEE SaTML 2025 version does not contain this conjecture), and a sufficient condition for the one-step comparison at a fixed noise multiplier; we have not resolved the comparison in the practical parameter range. (2) A framework with a full proof of the Gaussian-DP composition theorem and its tightness, an exact (if and only if) form of amplification by sampling for the mixture experiment, and group-level DP-SGD bounds for several overlapping groupings. (3) Further theorems; most of them formalise known results or direct corollaries, and this README says which. Added on 23 December 2026 (afternoon): the exact value of the extraction risk under f-DP for an arbitrary prior, list budget and number of copies of the secret (an open question in arXiv:2608.27782; the upper bound is known, the attainment is our part), with a closed form under Gaussian DP; a convex-order comparison for Rényi divergences of Gaussian location mixtures, with corollaries for the batch size, for a fixed number of epochs, for samplers of a user with several records, and for Lemma 1 of arXiv:2407.07737 at real orders; and, for correlated noise with sampling, a three-step example in which adaptive inputs have a larger Rényi divergence of order 2 than every fixed input sequence (the adaptive reduction is stated as open in arXiv:2609.01944), with an order-2 comparison of two participation samplers of arXiv:2610.12712. Added on 23 December 2026 (evening): the exact Gaussian-DP parameter for every nonzero integer shift of a scalar discrete Gaussian mechanism; it is strictly larger than the parameter of the continuous Gaussian mechanism (Awan and Ramasethu, JMLR 2024, had already identified the failure of the value 1/σ for a shift by one). The exact pure-DP parameters of softmax sampling and of permute-and-flip on clipped scores; for V ≥ 3 candidates and 0 < D ≤ R, permute-and-flip is never worse in expected score at equal exact parameters if and only if D/R ≤ 1/2. For one step, ε = 0, K ≥ 2, 0 < p < 1 and δ > 0, the exact interval of δ in which Conjecture 1 of arXiv:2407.07737v1 fails. User-level one-run auditing bounds, which follow from known results, with an exact example: mechanisms that are a product of one channel for each user do not give the worst-case tail probability. The text below is in simple Chinese.
 
 这份文档用简单的句子。每个句子只说一件事。每个术语只定义一次。读者需要大一的微积分和概率论。读者不需要学过 Lean，也不需要学过差分隐私。
 
@@ -21,7 +21,7 @@ DPLean 是一个 Lean 4 库。它研究"带差分隐私的大语言模型训练"
 
 全部代码的状态：
 
-- 186 个 Lean 文件，大约 79600 行，3832 条有名字的定理（包括辅助的引理）。
+- 201 个 Lean 文件，大约 84900 行，4098 条有名字的定理（包括辅助的引理；注释里的词不算）。
 - 没有 `sorry`（`sorry` 是 Lean 里"先跳过证明"的记号）。
 - 没有额外的公理。每条定理只依赖 Lean 的三条标准公理。第 7 节说明怎样自己检查这两点。
 
@@ -92,11 +92,12 @@ Lean 不检查一件事：定理的陈述是不是我们想说的那件事。所
 
 ## 3. 第一类：几个公开猜想的答案
 
-这一节是 2026 年 12 月 22 日和 23 日的结果。完整的说明在五个文档里：
+这一节是 2026 年 12 月 22 日和 23 日的结果。完整的说明在六个文档里：
 
 - [docs/随机分配与泊松抽样.md](docs/随机分配与泊松抽样.md)（12 月 23 日的主要结果，见 3.4 节）
 - [docs/更多结论与反例.md](docs/更多结论与反例.md)（12 月 23 日的其他结果，见 3.5 节）
 - [docs/提取风险与凸序定理.md](docs/提取风险与凸序定理.md)（12 月 23 日下午的结果，见 3.6 节）
+- [docs/离散高斯、解码、抽样率与审计.md](docs/离散高斯、解码、抽样率与审计.md)（12 月 23 日晚上的结果，见 3.7 节）
 - [docs/单向定理与猜想12.md](docs/单向定理与猜想12.md)
 - [docs/洗牌与缓冲区猜想.md](docs/洗牌与缓冲区猜想.md)
 
@@ -211,7 +212,35 @@ Lean 不检查一件事：定理的陈述是不是我们想说的那件事。所
 
 **已知的部分。** 提取风险的上界、优化问题的形式、纯 DP 的替换邻接的界、`δ = 0` 的"只猜一次"的公式，都是已知的。凸序定理的整数阶是已知的；实数阶可以从一个已知的变分公式用几行推出，但是我们没有找到有人写出过它。两种参与时间表、环形集合的个数、2 阶矩的公式都是已知的；我们没有找到这个比较。完整的对照在那份文档的第 7 节。
 
-### 3.7 这些结果的级别
+### 3.7 离散高斯、裁剪分数的解码、全部抽样率、用户级审计
+
+[docs/离散高斯、解码、抽样率与审计.md](docs/离散高斯、解码、抽样率与审计.md) 是 12 月 23 日晚上的结果。代码在 `DPLean/DiscreteGaussian/`、`DPLean/Selection/`、`DPLean/Sampling/` 和 `DPLean/Auditing/` 里。每一组都回答一个"精确的值是多少"的问题。
+
+**离散高斯机制。** 这个机制给整数值的答案加整数值的噪声，`P[噪声 = k]` 和 `exp(−k²/(2σ²))` 成正比。它和连续的高斯机制有相同的 zCDP 界（已知）。它的 GDP 参数不是连续的高斯机制的 `1/σ`。下面的定理是对一维的查询说的。
+
+1. **精确的参数。** 两个邻近的数据集的查询值相差 1 时，两个输出分布满足 `μ`-GDP，当且仅当 `μ ≥ μ* = 2Φ⁻¹((1 + p₀)/2)`；`p₀` 是噪声等于 0 的概率（`indist_gdp_dgShift_one_iff`、`symIndist_gdp_dgShift_one_iff`）。
+2. **`μ* > 1/σ`，对每个 `σ > 0`**（`lt_dgMuStar`、`not_indist_gdp_inv_sigma`）。所以对 GDP 参数，把离散高斯当作连续高斯是低估隐私损失（zCDP 的界不受影响）。`σ = 1` 时 `μ* = 1.0458`；`σ = 0.5` 时 `σ·μ* = 1.244`；`σ = 5` 时差别不到 0.2%。
+3. 证明的关键是：把正态分布的实数轴切成概率等于 `p_j` 的格子，格子的长度从中心向外严格变短（`dgStep_succ_lt`）。
+4. **每个整数位移的精确参数。** 查询值相差整数 `n ≥ 1` 时，精确的参数是 `μ(n) = g(⌊n/2⌋) − g(⌊n/2⌋ − n)`，其中 `g(j) = Φ⁻¹(P[噪声 ≤ j])`（`symIndist_gdp_dgShift_iff_dgMuShift`，在 `DPLean/DiscreteGaussian/Shift.lean` 里）。`n ≥ 2` 时 `n/σ < μ(n) < n·μ*`（`mul_lt_dgMuShift`、`dgMuShift_lt_mul`）。
+
+**裁剪分数的解码。** 解码器从 `V` 个候选里选一个。分数被裁剪到 `[0, R]`，一个人的数据把每个分数最多改变 `D`（`0 ≤ D ≤ R`）。`a = R/τ`，`b = D/τ`，`τ > 0` 是温度。通常的纯 DP 的界是 `2b`。
+
+1. **softmax 抽样的精确参数**是 `ln((1 + (V−1)e^a)/(1 + (V−1)e^{a−2b}))`（`softmax_box_iff`）。`D = R` 时的上界以前已知。
+2. **permute-and-flip 的精确参数**在 `2b ≤ a` 时是 `2b`，在 `2b > a` 时是 `2b + ln(1 − (1 − e^{a−2b})^V)`（`pfLaw_box_iff`，`V ≥ 2`）。`D > 0` 时它严格大于 softmax 抽样的精确参数（`boxEps_lt_pfEps`）。
+3. **阈值是一半。** 设 `0 < D ≤ R`。让两个机制的精确参数相同（温度不同）。`D/R ≤ 1/2` 时，对每个输入，permute-and-flip 选到的分数在随机序下不小（`sum_pfLaw_le_sum_softmax_of_eps_eq`）。`D/R > 1/2` 时，在"只有一个坏候选"的输入上 softmax 抽样严格更好（`softmax_lt_pfLaw_of_eps_eq_of_half_lt`；条件是 `V ≥ 3`，或者 `V = 2` 并且 `D < R`；`V = 2`、`D = R` 时两个机制在这个输入上的概率相同）。`V ≥ 3` 时，"permute-and-flip 在每个输入上的期望分数都不小"当且仅当 `D/R ≤ 1/2`（`pf_dominates_iff`）。
+4. 限制：`a` 和 `b` 固定、候选很多时，精确参数和通常的界 `2b` 几乎相同。softmax 抽样的差是 `ln(1 + (e^{2b} − 1)/(1 + (V−1)e^a))`。这个量小时没有实际的差别；这个量大时，差在大的词表上也可以很大（`V = 50000`、`a = b = 20`：大约 30.82 对 40）。
+
+**全部抽样率下的猜想 1。** 见 4.9 节。
+
+**用户级的隐私审计。** 每个用户有 `k` 个金丝雀，每个金丝雀有一个均匀的秘密位；全部的位互相独立。审计者猜全部的位。机制对"替换一个用户的全部秘密位"是纯的 `ε`-DP。审计的结论要用事先定好的统计量和尾概率的界；一次观察到的平均值不能直接给出 `ε` 的下界。
+
+1. **乘积界。** 对不减、不小于 0 的函数 `h_u`，`E[∏ h_u(用户 u 被猜对的位数)]` 不超过各个用户的"阈值最大值"的乘积，并且有一个机制达到它（`userAudit_prod_le`、`userAudit_prod_attained`）。例子：`k = 4`，`ε = 1`，每个用户被猜对的位数的真实的平均值最多大约是 2.42；把它当作记录级来算，界大约是 2.92。
+2. **尾概率。** "总共猜对至少 `v` 位"的概率不超过一个递归的值（`userAudit_tail_le`）。这个界不是精确的。
+3. **一个精确的例子。** 两个用户，每人两个金丝雀，`e^ε = 3`，"至少猜对 2 位"：全部机制的最大概率恰好是 `39/44`（`userAudit_tail_two_le`、`userAudit_tail_two_attained`）；两个用户的猜测条件独立（联合概率是两个信道的乘积）的机制最多达到 `87/100`（`indep_tail_two_le`）；递归给出 `89/100`（`auditRec_two`）。所以对尾概率，"各个用户的猜测条件独立"不是最坏的情形。"每个用户的猜测只读自己的秘密位"还不够：用共同的随机种子可以达到 `39/44`。
+
+**已知的部分。** 离散高斯：`(1/σ)`-GDP 不成立这件事，Awan 和 Ramasethu（JMLR 2024）已经指出，并且给了 `σ = 1` 的数值；化成"水平"的不等式可以从 Su、Su 和 Wang（arXiv 2410.09296）得到；证明里用到的"倾斜的截断正态分布的三阶中心矩的符号"是已知的。解码：softmax 抽样在 `D = R` 时的上界在 Weggenmann 和 Kerschbaum（arXiv 1805.00904）里；permute-and-flip 在 `2D ≤ R` 时的值实质上在 McKenna 和 Sheldon（arXiv 2010.12603）里。用户级审计：乘积界和递归可以从 Steinke 等人的证明方法和 Delbaen（arXiv 1307.5881）的一个极值结果用短的推导得到。我们没有在文献里找到的部分是：离散高斯的精确参数（每个整数位移）和格子变短；permute-and-flip 在 `R/2 < D < R` 时的值；精确参数相同时的比较和阈值；全部抽样率的比值定理；用户级审计的精确的例子（`39/44`）。
+
+### 3.8 这些结果的级别
 
 - 它们是近期论文里的公开问题。它们不是著名的百年难题。
 - 猜想 12、克隆定理和随机分配的定理是正面的结果。它们对实际的隐私会计有直接的用处。
@@ -219,6 +248,7 @@ Lean 不检查一件事：定理的陈述是不是我们想说的那件事。所
 - 猜想 6.2 和两个矩阵机制的猜想的反例里，数值的差别很小。它们说明陈述不对。它们不说明那些方法在实际中不好。
 - BLT 的结果接近经典的有理逼近理论的推论。新的部分是它的应用。
 - 互信息的第一个上界是已知步骤的短组合。精确的常数用到一个带符号的提升。它的数学工具是标准的。提问的作者说他们会单独发表洗牌 DP 的论文，那篇论文可能包含类似的结果。
+- 12 月 23 日晚上的结果（3.7 节）是小而干净的问题的精确答案。离散高斯的结果属于一篇 2026 年 10 月的预印本指出的方向，所以我们估计撞车的风险是中到高。我们估计解码的阈值、比值定理和用户级审计的例子的撞车风险比较低。这些是定性的估计。解码的结果在 `(e^{2b} − 1)/((V−1)e^a)` 很小时没有实际的差别；候选很多、`a` 和 `b` 不大时就是这样。用户级审计的两个界可以从已有的文献用短的推导得到。
 - 12 月 23 日下午的结果（3.6 节）的证明都不长。提取风险的上界是已知的方法；我们的部分是"可以达到"。凸序定理离已知的公式只有几步。"自适应比固定差"是一个 3 步的小例子。这几条的撞车风险是中到高。
 - 12 月 23 日的复查看了这些来源：SOTA 仓库的全部 184 个问题，另外两个 GitHub 证明仓库，Zenodo 在 12 月的记录，相关论文的新版本。它找到了克隆定理的更早的证明。对别的陈述，它没有找到相同的结果。有几条可以从已有的来源用短的推导得到；各个文档的"已知的部分"写了这一点。
 - 猜想 12 和更强的克隆定理都有更早的公开证明（见上面的两个更正）。对其余的陈述，文献检查没有找到更早的答案。但是检查不完整：它已经两次漏掉更早的来源。ePrint 2026/667 的两个版本已经核对，都不包含克隆定理。每个文档都有一节列出已知的部分和没有读到的来源。
@@ -341,7 +371,7 @@ theorem conjecture_one_fails_steps_nondegenerate {K T : ℕ} (hK : 2 ≤ K) (hT 
 条件：一步，`σ > 0`，`K ≥ 1`，`0 ≤ p < 1`，`ε ≥ 1/(2σ²) + 1/σ`，并且 `ε ≥ −K · log(1 − p)`。
 结论：对每一个 δ，如果 ULS 用噪声 `σ` 是 (ε, δ)-DP 的，那么 ELS 用噪声 `K·σ` 也是。
 
-所以固定噪声 `σ` 以后，ε 足够大的时候，比较是成立的。这两个条件是充分条件。我们没有确定最好的阈值。例如 `σ = 1` 的时候，第一个条件要求 `ε ≥ 1.5`。第一个条件依赖 `σ`。所以这条定理没有直接证明两个最小噪声之间的不等式。
+所以固定噪声 `σ` 以后，ε 足够大的时候，比较是成立的。这两个条件是这条 Lean 定理的充分条件。Lean 里没有最好的阈值。（12 月 23 日晚上有一个纸上的结果：`K ≥ 2`、`0 < p < 1`、`σ > 0`、一步、删除方向时有唯一的阈值 `ε* > 0`；见 4.9 节的最后一条。）例如 `σ = 1` 的时候，第一个条件要求 `ε ≥ 1.5`。第一个条件依赖 `σ`。所以这条定理没有直接证明两个最小噪声之间的不等式。
 
 ### 4.7 没有解决的部分
 
@@ -374,9 +404,11 @@ theorem conjecture_one_fails_steps_nondegenerate {K T : ℕ} (hK : 2 ≤ K) (hT 
 ### 4.9 12 月 23 日的补充
 
 - **Rényi 形式对每个实数阶成立。** 预印本的引理 1 对整数阶 `α > 1` 证明了：ELS 用噪声 `K·σ` 的 Rényi 散度不超过 ULS 用噪声 `σ` 的 Rényi 散度（一步，删除方向）。我们对每个实数阶 `α > 1` 和 KL 散度证明了同一个不等式（`binomial_mixMoment_le`、`binomial_mixEntropy_le`，在 `DPLean/Sampling/` 里）。证明用"凸序"：`Binom(K, p)/K` 比"以概率 `p` 是 1"更集中。所以 4.3 节的直觉对一步的 Rényi 散度是对的，对 `(ε, δ)` 不总是对的。
-- **反例 C 的补充。** `ε = 0`、一步、`p = 1/2` 时，对每个 `K ≥ 2` 和区间 `(0, 1/2)` 里的每个 `δ`，`σ_ELS > K · σ_ULS`（`tvNoise_binomial_gt`，在 `DPLean/Sampling/UserSamplingConjecture.lean` 里）。反例 C 用同一个想法，对 `K = 2` 和每个 `0 < p < 1`；它的 `δ` 的范围不同。Lean 只证明了 `p = 1/2`。`p` 很小时，整个区间可以不成立。
+- **反例 C 的补充。** `ε = 0`、一步、`p = 1/2` 时，对每个 `K ≥ 2` 和区间 `(0, 1/2)` 里的每个 `δ`，`σ_ELS > K · σ_ULS`（`tvNoise_binomial_gt`，在 `DPLean/Sampling/UserSamplingConjecture.lean` 里）。反例 C 用同一个想法，对 `K = 2` 和每个 `0 < p < 1`；它的 `δ` 的范围不同。`tvNoise_binomial_gt` 这条定理只有 `p = 1/2`；这时 `1 − (1−p)^K > 1/2`，所以区间 `(0, 1/2)` 整个在不成立的范围里。一般的 `p` 见下一条。
 
-说明在 [docs/提取风险与凸序定理.md](docs/提取风险与凸序定理.md) 的第 5 节。
+- **全部抽样率（12 月 23 日晚上）。** 一步、`ε = 0` 时，对每个 `K ≥ 2`、每个 `0 < p < 1` 和每个 `δ > 0`：`σ_ELS > K · σ_ULS` 当且仅当 `δ < 1 − (1−p)^K`（`tvNoise_binomial_gt_iff`，在 `DPLean/Sampling/UserSamplingAllRates.lean` 里）。所以在这个情形里，猜想恰好在这个区间不成立。证明需要一条新的事实：ELS 的总变差距离除以 `p`，作为 `p` 的函数不增加（`elsTV_div_antitoneOn`，在 `DPLean/Sampling/BinomialTVRatio.lean` 里）。限制没有变：只有一步，只有 `ε = 0`。噪声固定时（`K ≥ 2`，`0 < p < 1`，`σ > 0`；ELS 用 `K·σ`，ULS 用 `σ`；一步，删除方向），有唯一的阈值 `ε* > 0`：`ε ≥ ε*` 时 ELS 的 `δ` 不大（纸上的证明，不在 Lean 里）。实用的范围（4.7 节）仍然没有解决。
+
+说明在 [docs/提取风险与凸序定理.md](docs/提取风险与凸序定理.md) 的第 5 节和 [docs/离散高斯、解码、抽样率与审计.md](docs/离散高斯、解码、抽样率与审计.md) 的第 4 节。
 
 ---
 
@@ -484,10 +516,10 @@ lake env lean scripts/AllAxioms.lean
 第三个命令应该打印：
 
 ```
-checked 7153 theorems in DPLean; uses of other axioms: 0 []
+checked 7703 theorems in DPLean; uses of other axioms: 0 []
 ```
 
-这一行的意思是：每一条定理只依赖 `propext`、`Classical.choice` 和 `Quot.sound`。它们是 Lean 的三条标准公理。数字 7153 比 3832 大，因为它也包括 Lean 自动生成的定理。
+这一行的意思是：每一条定理只依赖 `propext`、`Classical.choice` 和 `Quot.sound`。它们是 Lean 的三条标准公理。数字 7703 比 4098 大，因为它也包括 Lean 自动生成的定理。
 
 Lean 的版本是 `v4.34.1`。Mathlib 的版本是 `v4.34.1`。
 
@@ -509,17 +541,18 @@ Lean 的版本是 `v4.34.1`。Mathlib 的版本是 `v4.34.1`。
 | `DPLean/MultiAttribution` | 记录属于多个用户：猜想 6.2 的反例 |
 | `DPLean/Correlated` | 多次参与的矩阵机制：两个分类定理和反例；抽样加相关噪声：自适应输入的例子，两种参与时间表的比较 |
 | `DPLean/Renyi` | Rényi 差分隐私的精确群组转换；"大组更好的隐私"的算法 1 |
-| `DPLean/Auditing` | 一次训练的审计：精确公式 |
-| `DPLean/Selection` | 高斯噪声投票；permute-and-flip 和指数机制 |
-| `DPLean/Noise`、`DPLean/Sampling` | 高斯噪声和指数矩；本地隐私下发布多个样本；凸序定理和它的推论 |
+| `DPLean/Auditing` | 一次训练的审计：精确公式；用户级的审计（每个用户多个金丝雀） |
+| `DPLean/Selection` | 高斯噪声投票；permute-and-flip 和指数机制；裁剪分数上两个机制的精确参数和比较 |
+| `DPLean/DiscreteGaussian` | 离散高斯机制的精确的高斯差分隐私参数（一维的查询，每个整数位移） |
+| `DPLean/Noise`、`DPLean/Sampling` | 高斯噪声和指数矩；本地隐私下发布多个样本；凸序定理和它的推论；全部抽样率下的猜想 1（一步，`ε = 0`） |
 | `DPLean/Extraction` | 秘密提取的精确风险：上界、可以达到、最大值、高斯差分隐私的公式、替换邻接 |
 | `DPLean/Examples.lean` | 9 个短的例子 |
-| `docs/` | 八份说明文档（见下面） |
+| `docs/` | 九份说明文档（见下面） |
 | `research_notes/`、`reports/` | 文献调研和文献检查的笔记 |
 | `reviews/` | 一部分外部审查的提示和结果（见第 9 节） |
 | `scripts/` | 检查公理的脚本；计算两个上界的 Python 脚本 |
 
-八份说明文档：
+九份说明文档：
 
 - [docs/框架说明.md](docs/框架说明.md)：主要的概念、证明的方法、使用的例子。请先读它。
 - [docs/新结论.md](docs/新结论.md)：后训练和多重分组的结论，每一条的陈述、Lean 定理名和限制。
@@ -527,6 +560,7 @@ Lean 的版本是 `v4.34.1`。Mathlib 的版本是 `v4.34.1`。
 - [docs/随机分配与泊松抽样.md](docs/随机分配与泊松抽样.md)：12 月 23 日的主要结果。它不需要别的文档。
 - [docs/更多结论与反例.md](docs/更多结论与反例.md)：12 月 23 日的其他结果。
 - [docs/提取风险与凸序定理.md](docs/提取风险与凸序定理.md)：12 月 23 日下午的结果：提取风险的精确值；凸序定理；相关噪声和抽样。
+- [docs/离散高斯、解码、抽样率与审计.md](docs/离散高斯、解码、抽样率与审计.md)：12 月 23 日晚上的结果：离散高斯的精确参数；裁剪分数的解码；全部抽样率下的猜想 1；用户级审计。
 - [docs/单向定理与猜想12.md](docs/单向定理与猜想12.md)：猜想 12 的证明和它的推论；患者内部的组；固定批次大小。
 - [docs/洗牌与缓冲区猜想.md](docs/洗牌与缓冲区猜想.md)：洗牌模型和 BLT 缓冲区的两个猜想。
 
@@ -579,6 +613,15 @@ Lean 的版本是 `v4.34.1`。Mathlib 的版本是 `v4.34.1`。
 - Bun、Drechsler、Gaboardi、McMillan、Sarathy。*Controlling Privacy Loss in Sampling Schemes: An Analysis of Stratified and Cluster Sampling*。arXiv:2007.12674。
 - Hasırcıoğlu、Gündüz。*Privacy Amplification via Random Participation in Federated Learning*。arXiv:2205.01556。
 - Ghazi、Kumar、Manurangsi、Steinke。*Algorithms with More Granular Differential Privacy Guarantees*。arXiv:2209.04053。
+- Canonne、Kamath、Steinke。*The Discrete Gaussian for Differential Privacy*。arXiv:2004.00010。
+- Awan、Ramasethu。*Optimizing Noise for f-Differential Privacy via Anti-Concentration and Stochastic Dominance*。JMLR 25(351)，2024，arXiv:2308.08343。（离散高斯不满足 `(1/σ)`-GDP 的观察）
+- Chen、Pandey、Awan。arXiv:2611.01218。（3.7 节的离散高斯问题的来源）
+- Su、Su、Wang。arXiv:2410.09296。（离散分布的 trade-off 函数）
+- McKenna、Sheldon。*Permute-and-Flip: A new mechanism for differentially private selection*。arXiv:2010.12603。
+- Weggenmann、Kerschbaum。*SynTF: Synthetic and Differentially Private Term Frequency Vectors for Privacy-Preserving Text Mining*。arXiv:1805.00904。（裁剪分数上指数机制的更紧的界）
+- Steinke、Nasr、Jagielski。*Privacy Auditing with One (1) Training Run*。arXiv:2305.08846。
+- Delbaen。arXiv:1307.5881。（密度在一个常数和它的固定倍数之间的分布的极值；用户级审计的界用到它）
+- Ding 等人。*The Permute-and-Flip Mechanism is Identical to Report-Noisy-Max with Exponential Noise*。arXiv:2105.07260。（permute-and-flip 的积分公式后面的表示）
 - SampCert 的论文：*Verified Foundations for Differential Privacy*。arXiv:2412.01671。
 - Sato、Minamide。*Formalization of Differential Privacy in Isabelle/HOL*。arXiv:2410.15386。
 
