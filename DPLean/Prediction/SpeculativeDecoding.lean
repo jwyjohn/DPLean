@@ -139,10 +139,11 @@ for `p` and the mass `0` for `p'` (`exists_draftView_ge`). The example for `W(ε
 ## Limits
 
 * The values are a worst case over all admissible laws. They are not a statement about one given pair of models or about typical text.
-* **Open:** the exact value of view B for `T ≥ 2` tokens and `0 ≤ ε < T ε₀`. The theorem assumes `ε ≥ T ε₀`. The weaker condition `ε ≥ ε₀`
-  is not sufficient. Not in Lean: for `T = 2` and `ε = ε₀`, use the three-token example for the first token. Then use the four-token example
-  after an accepted first draft token `1`, and the three-token example after an accepted draft token `2`. The value is
-  `(V + E - 1 / E) / (E + 1)`. For `ε₀ = 1` this is `0.7706`, and `1 - (1 - V)² = 0.7647`. A numerical search found no larger value.
+* For `T ≥ 2` the theorem of this file assumes `ε ≥ T ε₀`. The weaker condition `ε ≥ ε₀` is not sufficient: for `T = 2` and `ε = ε₀ = 1`
+  the largest value is `0.7706` (rounded), and `1 - (1 - V)² = 0.7647`. Two later files have more. `DPLean.Prediction.SpeculativeAccount`:
+  the value `1 - (1 - V)^T` for each `ε ≥ T ε*`, and an upper bound for each `T` and each real `ε`. `DPLean.Prediction.SpeculativeTwoPairs`:
+  the exact value for `T = 2` and each `ε ≥ ε*`. Here `ε*` is the logarithm of the level at which `V` and `W` cross. **Open:** the exact
+  value for `T = 2` and `0 ≤ ε < ε*`, and for `T ≥ 3` and `0 ≤ ε < T ε*`.
 * For fewer than four tokens, `max(V, W(ε))` is an upper bound in view B. For two tokens view B is view A, because the output after a
   rejection is always the other token. So the value is `tanh (ε₀ / 2)` for each `ε ≥ 0` (not in Lean). Numerical: for three tokens the largest
   value is `max(tanh (ε₀ / 2), W(ε))`.
