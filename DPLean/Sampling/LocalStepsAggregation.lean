@@ -177,7 +177,9 @@ run one after the other. For a parallel program, each client must read and chang
 * Several private local steps and the release of the aggregate: "On Using Secure Aggregation in Differentially Private Federated Learning
   with Multiple Local Steps", arXiv 2407.19286v2 (24 March 2025), Theorems 4.6 and 4.7. They are about sum-dominating mechanisms and
   auxiliary local states.
-* We give no verdict on the theorems of these two papers.
+* This file gives no verdict on the theorems of these two papers. For Theorem 4.6 of the second paper see `Sampling/MergedLocalModels.lean`.
+* The objection that several local steps with secure aggregation can violate the sequential assumption of the accountant is KNOWN:
+  arXiv 2101.11693 (2021), Section 2. That source has no lower bound.
 * NOT FOUND: the explicit construction with bounded gradients and its lower bound for the final factors. The reports also checked parts of
   five later papers and found no such counterexample there: SeFoRA (arXiv 2608.10144v1), FedGSA (arXiv 2608.03267v1), "From Bilinear to
   Linear" (arXiv 2609.26091v1), "Stable-Plastic Subspace Construction" (arXiv 2610.17904v1) and "On the Observability of Heterogeneous

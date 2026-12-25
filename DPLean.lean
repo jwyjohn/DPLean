@@ -280,6 +280,16 @@ import DPLean.PostTraining.AnnotatorMinimax
 import DPLean.PostTraining.RankingRelease
 import DPLean.PostTraining.CountCenterRelease
 import DPLean.PostTraining.ExactSizeHistogram
+import DPLean.Allocation.BudgetMixture
+import DPLean.Correlated.ErrorFeedbackRelease
+import DPLean.DataPipeline.NearDuplicateRemoval
+import DPLean.DataPipeline.NoisyMaxScores
+import DPLean.DataPipeline.ScalingSensitivity
+import DPLean.MultiAttribution.FrequencyClipping
+import DPLean.Noise.LogitLossSensitivity
+import DPLean.PostTraining.ReversedRanking
+import DPLean.Prediction.SpeculativeDecoding
+import DPLean.Sampling.MergedLocalModels
 
 /-!
 # DPLean
@@ -294,7 +304,7 @@ A Lean 4 framework for proofs about differentially private LLM training.
 * `DPLean.PostTraining`: post-training mechanisms (coverage, PATE, pipelines, split
   trade-off); label privacy: a printed bound for preference learning (`LabelDPPrintedBound`), randomized labels followed by
   Gaussian-private training (`RandomizedLabelsGDP`), objective perturbation (`ObjectivePerturbationLabels`); the minimax risk of an
-  estimate from the labels of one annotator (`AnnotatorMinimax`); the release of a ranking (`RankingRelease`).
+  estimate from the labels of one annotator (`AnnotatorMinimax`); the release of a ranking (`RankingRelease`, `ReversedRanking`).
 * `DPLean.Literature`: results of recent papers restated in the framework (auditing,
   cluster sampling, the matrix mechanism, label profiles, group sampling, privacy units,
   alignment pipelines, amplification for the replace relation), and results on
@@ -309,6 +319,12 @@ A Lean 4 framework for proofs about differentially private LLM training.
   Feldman, McMillan and Talwar, arXiv 2208.04591), and counterexamples to its parametrised form;
   bounds for the mutual information and the KL divergence for each number of users; the exact leading
   constant of the worst-case mutual information for each fixed `ε₀` (`SharpBound`).
+* `DPLean.Allocation`: random allocation of the participations of a record against Poisson sampling, order by order; the account for a
+  random budget of the full path (`BudgetMixture`).
+* `DPLean.Correlated`: samplers and schedules with correlated noise; error feedback, where a stored gradient is released late
+  (`ErrorFeedbackRelease`).
+* `DPLean.MultiAttribution`: records with several owners. A counterexample to Conjecture 6.2 of arXiv 2602.09338 (`Refute`); clipping
+  by the frequency of the owners in a batch (`FrequencyClipping`).
 * `DPLean.Buffers`: a lower bound for the degree in Conjecture 9.1 of arXiv 2404.16706; the
   conjecture is false.
 * `DPLean.Nested`: pairs of two mixtures. A protected group inside one sampled patient; fixed batch
@@ -327,7 +343,8 @@ A Lean 4 framework for proofs about differentially private LLM training.
   of runs, for a patient with many records (`BestOfKPatient`) and with an exact profile (`BestOfKProfile`); a printed bound for a
   bucketized exponential mechanism (`BucketExponential`); the winner of a noisy vote (`GaussianWinnerSup`).
 * `DPLean.Prediction`: private prediction by mixing with a public law. A Rényi constraint at one fixed order gives no bound
-  between the outputs (`FixedOrderMixing`, `FusionBound`); a product of projected laws (`ProductDecoder`).
+  between the outputs (`FixedOrderMixing`, `FusionBound`); a product of projected laws (`ProductDecoder`); what the accept bits and
+  the rejected drafts of speculative decoding with a public draft model show (`SpeculativeDecoding`).
 * `DPLean.Sampling`: convex order of sampling schemes; two-level sampling (hospital, then patient) against flat sampling at
   hospital level and at patient level (`TwoLevelHospital`, `TwoLevelPatient`); two printed bounds for client sampling
   (`ClientFirstBound`, `ClientSampleBound`); many steps with a participation schedule (`TwoLevelMultiStep`, `TwoLevelReversal`,
@@ -336,7 +353,8 @@ A Lean 4 framework for proofs about differentially private LLM training.
   of a fixed sampling rate between two levels (`TwoLevelSplit`); a fixed against a random number of participations
   (`FixedCountCrossing`); a printed server bound with the realized divisor (`RealizedDivisor`); contribution caps for patients,
   clinicians and hospitals (`NestedCaps`); a clinician when the notes of each patient are averaged (`AveragedNotes`); a printed bound
-  for federated training with many local steps (`LocalStepsAggregation`).
+  for federated training with many local steps (`LocalStepsAggregation`); the least valid parameter of merged local models
+  (`MergedLocalModels`).
 * `DPLean.DiscreteGaussian`, `DPLean.Lattice`: the exact Gaussian DP parameter of integer noise; vector queries (`Vector`,
   `VectorStrict`, `WorstDirection`, `WorstDirectionTwo`); sums of discrete Gaussians (`SumOfNoise`); a printed bound for the
   distributed discrete Gaussian (`DistributedPrinted`).
@@ -346,6 +364,9 @@ A Lean 4 framework for proofs about differentially private LLM training.
   calibration of the Gaussian mechanism (`ClassicalGaussianRange`); noise with a scale that depends on the token
   (`TokenDependentNoise`); the exact range of `δ` for the necessary noise scale `Δ/√(2ε)` (`GaussianNecessaryScale`); three more
   printed bounds: truncated Laplace noise on a word vector (`TruncatedLaplaceVector`), a secret sketch of a gradient (`SecretSketch`),
-  one noisy power iteration (`PowerIterationRelease`).
+  one noisy power iteration (`PowerIterationRelease`); the exact sensitivity of a clipped contrastive loss, and two printed bounds
+  (`LogitLossSensitivity`).
+* `DPLean.DataPipeline`: private data before the training: the removal of near duplicates (`NearDuplicateRemoval`), standard scaling
+  (`ScalingSensitivity`), and the release of noisy maximum scores for data selection (`NoisyMaxScores`). Each file tests a printed bound.
 * `DPLean.Examples`: short examples of the use of the framework.
 -/
