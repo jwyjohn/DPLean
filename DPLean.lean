@@ -312,6 +312,7 @@ import DPLean.Selection.GaussianThresholdInRange
 import DPLean.PostTraining.WhiteningPatientUnit
 import DPLean.Selection.FixedNoisyReference
 import DPLean.Sampling.LifetimePrivateRates
+import DPLean.Prediction.PairSelectionOrderTwo
 
 /-!
 # DPLean

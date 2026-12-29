@@ -1,6 +1,6 @@
-# Claims that the reviewers checked in the four checks of 29 December 2026 (round 13)
+# Claims that the reviewers checked in the five checks of 29 December 2026 (round 13)
 
-> Note for this repository: this is a short list of the claims that the independent reviewers (Claude Opus 5.6) checked before the Lean proofs. The claims came from a search by a different model (gpt-6.3-astra). The full arguments were in scouting notes that are not in this repository. The list is kept so that the four reviews `reviews/opus_scan13_*_check.md` can be read. It was written after the reviews, from the verdict tables of the reviews. The final document is `docs/高斯阈值检验、装批与抽样率、用户级均值与白化、多个词的推测解码.md`; its theorem names (T1 to T9) differ from the claim names here. Claims that are not in the final document were not used, and this repository makes no statement about them.
+> Note for this repository: this is a short list of the claims that the independent reviewers (Claude Opus 5.6) checked before the Lean proofs. The claims came from a search by a different model (gpt-6.3-astra). The full arguments were in scouting notes that are not in this repository. The list is kept so that the five reviews `reviews/opus_scan13_*_check.md` can be read. It was written after the reviews, from the verdict tables of the reviews. The final document is `docs/高斯阈值检验、装批与抽样率、用户级均值与白化、多个词的推测解码.md`; its theorem names (T1 to T10) differ from the claim names here. Claims that are not in the final document were not used, and this repository makes no statement about them.
 
 ## 1. User-level private mean with a concentration test (`reviews/opus_scan13_majority_check.md`)
 
@@ -24,6 +24,11 @@
 ## 4. Noisy thresholded prefix counts with one patient in several accounts (`reviews/opus_scan13_prefix_check.md`)
 
 - The account-level statement of the source paper was derived again and stands. The claim was an exact formula for a patient whose records are in several accounts. The reviewer confirmed the formula and judged that it follows easily. It was set aside: there is no Lean file for it, and it is not a theorem of the final document.
+
+## 5. Two selected positions in a private diffusion decoder (`reviews/opus_scan13_diffuse_check.md`)
+
+- For one draw of an unordered pair with product weights and a factor ratio of at most `exp t`: the Rényi divergence of order two is at most `2 log(1 + ((m−2)/(2(m−1)))(cosh t − 1))`, attained for even `m`; and the totals that follow for the parameters of arXiv 2612.33609v1. The reviewer confirmed the formula, removed the evenness condition from the upper bound, and judged the importance as low to medium. The bounds of that paper stay valid.
+  Final document: theorem T10 (`DPLean/Prediction/PairSelectionOrderTwo.lean`).
 
 ## Theorems without a check report of this round
 
