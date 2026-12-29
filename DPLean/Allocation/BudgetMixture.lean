@@ -9,12 +9,13 @@ import Mathlib.Analysis.InnerProductSpace.Projection.Minimal
 
 A training run releases `T` outputs. Each output is a mean plus Gaussian noise with the standard deviation `σ` in each direction of a
 finite dimensional space `E`. The mean of a step can depend on all outputs before. There is a hidden *scenario* `j` with the weight
-`p j`, for example the set of the steps in which one record is in the batch. In scenario `j` the mean of step `t` has the extra shift
+`p j ≥ 0`, for example the set of the steps in which one record is in the batch. The weights are fixed before the run. All scenarios have the same
+baseline mean, which does not depend on `j`. In scenario `j` the mean of step `t` has the extra shift
 `m j t h`, where `h` is the history. The question is how much the outputs show about the presence of the record.
 
 `adaptive_mixture_le` in `DPLean.Allocation.Adaptive` needs a bound for the shift of *each step*. Some algorithms keep a hidden state
 that depends on the record: for example error feedback. Then the shift of one step can be large, but only if the shifts of the other steps
-are small. For this case the file has a bound that needs only a budget for the *whole path*: `∑ t, ‖m j t h‖ ^ 2 ≤ R j ^ 2`.
+are small. For this case the file has a bound that needs only a budget `R j ≥ 0` for the *whole path*: `∑ t, ‖m j t h‖ ^ 2 ≤ R j ^ 2`.
 
 The example is error feedback with two clip radii. This is Algorithm 2 of arXiv 2311.14632, version 2 (DiceSGD). The error state starts at
 `e⁰ = 0`. With the batch divisor `B` and the per-record gradients `g_i`, the step `t` is
@@ -37,26 +38,28 @@ evaluate it. The module `DPLean.Correlated.ErrorFeedbackRelease` examines that c
   point and follow `e ↦ e - P e + s`. If the inputs of step `t` differ by at most `b t`, then
   `∑_{t<T} ‖P e'_t - P e_t‖² + ‖e'_T - e_T‖² ≤ (∑_{t<T} b t)²`. The set can be a closed ball (`isMetricProjection_clip`).
 * `errorFeedback_energy_sharp`: for each `T` and each list `b t ≥ 0` there are two runs with equality. In this
-  example nothing is released, and the whole sum is still in the state.
-* `errorFeedback_release_sharp`: if `∑ b t ≤ C`, there are two runs that show no difference before step `T` and release the whole sum
-  `∑ b t` in step `T`.
+  example the released parts of the two runs are equal, and the whole difference is still in the state.
+* `errorFeedback_release_sharp`: if `∑_{t<T} b t ≤ C`, there are two runs that show no difference in the steps `0, …, T - 1` and release the whole sum
+  in the step with the index `T`. This is one release more than the `T` releases in the energy lemma. Both examples have free inputs. They do not show that
+  `errorBudget` is the smallest budget for the training.
 
 *The mixture with a budget.*
 
-* `adaptive_budget_mixture_le`: if `∑ t, ‖m j t h‖ ^ 2 ≤ R j ^ 2` for each scenario and along each path, then in both directions and for
+* `adaptive_budget_mixture_le`: if `R j ≥ 0` and `∑ t, ‖m j t h‖ ^ 2 ≤ R j ^ 2` for each scenario and along each path, then in both directions and for
   each real `ε` the hockey-stick divergence between the mixture of the runs and the run without shifts is at most the divergence between
   `∑ j, p j • N(R j, σ²)` and `N(0, σ²)` on the real line.
 * `adaptive_budget_mixture_attained`: one step in dimension one attains this bound.
-* `budgetPair_mono`: larger budgets `R j` give larger divergences, in both directions. So each upper bound for `R j` can be used.
+* `budgetPair_mono`: if nonnegative budgets `R j` become larger, the divergences do not become smaller, in both directions. So each upper bound for `R j` can be used.
 
 *The account for error feedback.* Let `K` be the number of participations of the special record, `J` its first participation with the count
-from zero, and `H` a bound for the norm of the raw residual `g - clip (g, C₁)`.
+from zero, and `H` a bound for the norm of the raw residual `g - clip (g, C₁)` of this record, for each history. For `K = 0` the budget is `0`.
 
 * `errorFeedback_shift_le`: the vector of all changes of the means has a norm of at most
   `errorBudget = (√K C₁ + min (K H) (2 C₂ B √(T - 1 - J))) / B`. The number `T - 1 - J` is `stepsAfter` (`stepsAfter_eq`). If the steps
   have the numbers `1, ..., T`, this number is `T - J`.
 * `errorFeedback_account`: the two curves of the outputs are at most the curves of `∑ j, p j • N(errorBudget j, σ²)` against `N(0, σ²)`.
-* `errorFeedback_account_outside`: the same bound if the batches of the other records are random and independent of the scenario.
+* `errorFeedback_account_outside`: the same bound if the batches of the other records are random, with a finite law that is the same in both data sets and
+  independent of the scenario.
 * `errorFeedback_account_count`: the simpler bound with `(√K C₁ + K H) / B`.
 * `errorFeedback_account_radius`: without a bound `H`, the bound with `√K C₁ / B + 2 C₂ √(T - 1 - J)`.
 * `norm_sub_clip`: the raw residual has the norm `max (‖g‖ - C₁) 0`. So a public bound `G` for the raw gradients gives
@@ -72,7 +75,7 @@ Gaussian coordinate in `ℝ`. In the last step, the shift and the extra coordina
 the remaining budget before this step. So Kahane's inequality (`kahane_call`, `kahane_put`) moves the step into the extra coordinate, and the price does
 not decrease. After all steps are removed, only the Gaussian with the shifts `R j` is left.
 
-*Error feedback.* The shift of a step is the clipped gradient of the record plus the change of the released part of the state. The norm of
+*Error feedback.* The shift of a step is the clipped gradient of the record, divided by `B`, plus the change of the released part of the state. The norm of
 the clipped gradients is at most `√K C₁ / B`. The energy lemma gives `K H / B` for the state. Each change is also at most `2 C₂`, and
 it is zero up to the first participation.
 
@@ -84,8 +87,8 @@ it is zero up to the first participation.
 | Error state | Not released |
 | Adjacency | One record is added or removed. The divisor `B` is public and the same in both runs |
 | Replacement of a record | Not covered. Then the run without the shift also depends on the hidden scenario, and `adaptive_budget_mixture_le` does not apply |
-| Participation | Each finite law `p` of the set `S j` of steps. The sampling can be Poisson, balls-in-bins or a fixed schedule |
-| Other records | Their batches are the same in both runs and independent of the scenario. If a fixed batch size makes them depend on the special record, the account does not apply |
+| Participation | Each finite law `p` of the set `S j` of steps. The steps can depend on each other. Examples are a fixed schedule, Poisson sampling, and balls-in-bins if each record draws its steps independently of the other records |
+| Other records | Their batches have the same law in both runs and are independent of the scenario. If a fixed batch size makes them depend on the special record, the account does not apply |
 | Gradients | Arbitrary measurable functions of the released history |
 | Bound `H` | A public bound for the raw residual of the special record, for each history |
 
@@ -99,12 +102,15 @@ in the last step is never released, but `errorBudget` counts it. The scenarios a
 * KNOWN: one scenario with a budget for the whole path. This is Theorem 11 of arXiv 2209.15596 and Theorem 1 of
   arXiv 2210.17520.
 * KNOWN: a mixture with a fixed bound for each step. This is Lemma 4.5 of arXiv 2310.15526 (see `DPLean.Allocation.Adaptive`).
+* FOLLOWS EASILY from the case of one scenario: the mixture with a budget for the whole path, `adaptive_budget_mixture_le`. For an event with the baseline
+  probability `a`, the known result bounds its probability in scenario `j` by that of a half-line with the baseline probability `a` for the shift `R j`. All `R j`
+  are nonnegative, so the same half-line serves all scenarios, and the average over `j` gives the bound. We did not find the statement itself. The search was
+  not complete. The proof in this file is different.
 * KNOWN: Kahane's inequality (J.-P. Kahane, 1986, see `DPLean.OneDirection.Kahane`).
 * FOLLOWS EASILY from the case with a fixed bound for each step: the account without a bound `H`.
 * KNOWN: one step of the energy lemma. It says that the projection onto a convex set is firmly nonexpansive.
 * FOLLOWS EASILY from this step: the energy lemma for `T` steps, by induction and the triangle inequality. We did not find the statement for
   `T` steps, or its use for error feedback, in the sources that we read.
-* NOT FOUND: the mixture with a budget for the whole path. The search was not complete.
 * Related: arXiv 2602.06756 shows that the natural filter for f-DP is not valid for subsampled Gaussian steps with adaptive parameters. Here
   the weights `p j` are fixed in advance.
 -/
@@ -190,8 +196,8 @@ theorem errorFeedback_energy {K : Set F} (hK : Convex ℝ K) {P : F → F} (hP :
     nlinarith [mul_le_mul_of_nonneg_left h3 hb0]
 
 /-- **The constant is sharp.** For each list of bounds `b t ≥ 0`, each length `T` and each radius `C > 0` there are two runs in
-dimension one with equality. The first state stays at the radius `C`. The second state collects the differences behind the radius
-and nothing is released. -/
+dimension one with equality. The first state stays at the radius `C`. The second state collects the differences behind the radius.
+The released parts of the two runs are equal. -/
 theorem errorFeedback_energy_sharp {C : ℝ} (hC : 0 < C) {b : ℕ → ℝ} (hb : ∀ t, 0 ≤ b t) :
     ∃ e e' s s' : ℕ → ℝ, e 0 = e' 0 ∧ (∀ t, e (t + 1) = e t - clip C (e t) + s t) ∧
       (∀ t, e' (t + 1) = e' t - clip C (e' t) + s' t) ∧ (∀ t, ‖s' t - s t‖ ≤ b t) ∧
@@ -212,8 +218,8 @@ theorem errorFeedback_energy_sharp {C : ℝ} (hC : 0 < C) {b : ℕ → ℝ} (hb 
   · simp [abs_of_nonneg (hb t)]
   · simp [h0, h1]
 
-/-- **Store and release.** The energy lemma is also sharp for the released part alone. If `∑ b t ≤ C`, there are two runs in dimension
-one that release no difference in the steps before `T`, and release the whole sum `∑ b t` in step `T`. -/
+/-- **Store and release.** The energy lemma is also sharp for the released part alone. If `∑_{t<T} b t ≤ C`, there are two runs in dimension
+one that release no difference in the steps `0, …, T - 1`, and release the whole sum in the step with the index `T`. -/
 theorem errorFeedback_release_sharp {C : ℝ} (hC : 0 < C) {b : ℕ → ℝ} (hb : ∀ t, 0 ≤ b t) {T : ℕ}
     (hbC : ∑ t ∈ range T, b t ≤ C) :
     ∃ e e' s s' : ℕ → ℝ, e 0 = e' 0 ∧ (∀ t < T, e (t + 1) = e t - clip C (e t) + s t) ∧
@@ -623,7 +629,7 @@ private lemma kahane_payoffs {F G : Type*} [NormedAddCommGroup F] [InnerProductS
 
 /-- **Mixture with a budget for the whole path.** The hidden scenario `j` has the weight `p j`. The baseline `b` is the same for all
 scenarios. In scenario `j` the mean of step `t` has the extra shift `m j t h`, where `h` is the history of the first `t` outputs. A path
-is a sequence `y : ℕ → E`. The hypothesis `hbud` uses only its first `T - 1` values. If the squares of the shifts of scenario `j` have a
+is a sequence `y : ℕ → E`. The hypothesis `hbud` uses only its first `T - 1` values. The budgets `R j` are nonnegative. If the squares of the shifts of scenario `j` have a
 sum of at most `R j ^ 2` along each path, then one Gaussian step on the real line with the shifts `R j` is at least as bad, in both
 directions and for each real `ε`. The weights are nonnegative. The proof does not need that their sum is one. -/
 theorem adaptive_budget_mixture_le {J : Type*} [Fintype J] {p : J → ℝ} (hp : ∀ j, 0 ≤ p j) {σ : ℝ≥0} (hσ : σ ≠ 0)
@@ -730,8 +736,8 @@ noncomputable def errorState (C₂ : ℝ) (raw clipped : ∀ t : ℕ, (Fin t →
 noncomputable def releasedMean (C₂ : ℝ) (raw clipped : ∀ t : ℕ, (Fin t → E) → E) (t : ℕ) (h : Fin t → E) : E :=
   clipped t h + clip C₂ (errorState C₂ raw clipped t h)
 
-/-- The sum `a` of the other records plus the vector `g` of the special record, divided by the batch divisor `B`. The special record
-is in the batches of the steps `S`. -/
+/-- The scaled sum `a` of the other records (it already contains the factor `1/B`), plus `g/B` in the steps `S`. Here `g` is the vector of the special
+record, and `S` is the set of the steps with this record in the batch. -/
 noncomputable def addRecord (B : ℝ) (S : Finset ℕ) (a g : ∀ t : ℕ, (Fin t → E) → E) (t : ℕ) (h : Fin t → E) : E :=
   a t h + if t ∈ S then B⁻¹ • g t h else 0
 

@@ -10,10 +10,11 @@ compute `q` from the data set. This file studies two such rules: the loader rule
 a rule that public code uses) and the ratio rule `q = B / N`. `N` is the number of records of the data set and `B` is the nominal batch
 size. Neighbours differ by one record (add or remove). Then `N` changes by one, and the rates of ALL records can change.
 
-* For the loader rule, the usual account does not cover the change at a jump of `⌈N / B⌉`. No function of (rate, noise, number of steps)
-  with a value below 1 is a valid account (`no_valid_account`).
-* The usual account stays valid if the rate is a public number (`ruleRun_public`), and the number of steps, the noise and each divisor are
-  also public.
+* For the loader rule, the usual account does not cover the change at a jump of `⌈N / B⌉`. Take any function of (rate, noise, number of
+  steps, `ε`) with a value below 1 at a rate `1/m`, for `m ≥ 1` and at least one step. For some batch size `B` and some pair of neighbours
+  the divergence is larger than this value (`no_valid_account`).
+* The usual account stays valid if the rate is a public number (`ruleRun_public`), and the number of steps, the noise `σ > 0` and each
+  divisor are also public.
 
 The file makes no statement about a named program or about published experiments.
 
@@ -35,7 +36,9 @@ The file makes no statement about a named program or about published experiments
 | Observer | all `T` noisy sums | an observer who sees only the last model |
 | Rounding in the rule | `⌈N / B⌉`, `N` is a multiple of `B` before the record is added | `⌊N / B⌋`, which jumps at another `N` |
 
-Four quantities must be public for the usual account: rate, divisor, number of steps, noise.
+The usual account applies if four quantities are public (fixed independently of the data set): rate, divisor, number of steps, noise; and if a
+contribution depends only on its own record and on the released sums. These conditions are sufficient. The file does not show that each
+private algorithm needs them.
 
 ## The results
 
@@ -65,10 +68,13 @@ dimension.
   `∏ Bern(r' u) × ((1 - r' x) N(0, σ²) + r' x N(C, σ²))` and `∏ Bern(r u) × N(0, σ²)`. The products are over the other records of `D`.
 * `dominates_rateRun` (`T` adaptive steps) and `dominates_ruleRun` (a rate that is a function of `N`): the same with the `T`-fold products.
 * `patternMoment_eq`: the order-2 moment of the sampling pattern is `∏ (1 + (q' - q)² / (q (1 - q)))`, for `0 < q < 1` and `0 ≤ q' ≤ 1`. This is
-  the moment of the law with the rates `q'` against the law with the rates `q`. The other order has `q' (1 - q')` in the denominator.
+  the moment of the law with the rates `q'` against the law with the rates `q`. The other order has `q' (1 - q')` in the denominator and
+  needs `0 < q' < 1`. If the first law has mass where the second law has none, the true order-2 moment is infinite.
 * `ratio_rule_term`, `ratio_rule_epochs`, `patternMoment_ratio_rule`: for the ratio rule with `N` other records, `0 < B < N`, the size of this
   term is `B N / ((N+1)² (N - B))` for one step, and `E N / ((N+1)² (1 - q))` for `T` steps, with `E = T q` epochs.
-  The order-2 moment of the pattern of `N` other records in `T` steps is at most the exponential of the `T`-step size.
+  The order-2 moment of the pattern (larger data set against smaller) of `N` other records in `T` steps is exactly
+  `(1 + B / ((N+1)² (N - B)))^(T N)`. It is at most the exponential of the `T`-step size. So the size is an upper bound for the order-2
+  Rényi divergence of the pattern.
   These three statements are about the sampling pattern alone. The file has no closed `(ε, δ)` bound for the ratio rule; the valid account is
   the pair of `dominates_ruleRun`, which also contains the noisy value of `x`.
 
@@ -92,28 +98,35 @@ does not cover a contribution that depends on `N`, on the batch (batch normalisa
 
 ## Practical relevance
 
-* **Rule: never compute the rate from the cohort. Use a public rate.** If this cannot be avoided, the ratio rule changes the rates much less
+* **Rule for the usual account: do not compute the rate from the cohort. Use a public rate.** If this cannot be avoided, the ratio rule changes the rates much less
   than the loader rule at a jump, if `B` is large and `B / N` is not near 1. It still needs its own account (`dominates_ruleRun`): the usual
   account does not cover it. (For `B = 1` the two rules are equal. Numerical, not in Lean: for `N = B = 200`, `T = 100`, `σ = 40` the usual
-  account gives `ε = 0.93` at `δ = 10⁻⁵`, and the true value is at least `1.98`.)
-* The example needs a data set size at a jump of `⌈N / B⌉`, and contributions that point in one direction. Real gradients leak less.
-  Numerical, not in Lean, with a Gaussian approximation for the others: let the mean clipped gradient have the norm `0.003`, let the rest be
-  spread over very many directions, and let `x` have a contribution of norm 1 that is orthogonal to this mean. For `N = 50000`, `B = 500`,
-  `T = 100`, `σ = 1` and `ε = 0.718` the `δ` of `D'` against `D` is about 5 times the target `10⁻⁵`. If `x` has the contribution `0`, there is
-  no violation for this norm.
-* Numerical, not in Lean: `N = 50000`, `B = 500`, `σ = 1`, 100 steps. The usual account gives `ε = 0.718` at `δ = 10⁻⁵`. The example has
-  `δ ≥ 0.63` at this `ε`. This value uses the exact law of the count. `jumpBound` alone is negative here.
-* Numerical, not in Lean: ratio rule at `δ = 10⁻⁵`. For `N = 500`, `B = 30`, `T = 420`, `σ = 4.717` the pair of `dominates_ruleRun` gives
+  account gives `ε ≈ 0.93` at `δ = 10⁻⁵`. If the `N` others have the contribution `+1` and `x` has the contribution `-1`, the ratio rule needs
+  `ε > 1.98`.)
+* The example needs a data set size at a jump of `⌈N / B⌉`, and contributions that point in one direction. Other contributions can give other
+  privacy losses.
+* Numerical, not in Lean: loader rule with `N = 50000`, `B = 500`, `T = 100`, `σ = 1`, at `ε = 0.718`, `D'` against `D`. Each contribution of
+  the others has the component `0.003` along one direction. Look only at two coordinates: this direction and an orthogonal direction for `x`.
+  With a Gaussian approximation for the others, `δ` is about `5.3 · 10⁻⁵` if `x` has an orthogonal contribution of norm 1, and
+  about `2.5 · 10⁻⁸` if `x` has the contribution `0`. The other coordinates can leak more. Example: dimension 1001, all others have norm 1, and
+  for each of 1000 further orthogonal directions, 25 records have the rest of their contribution along it and 25 records against it. Then
+  `δ > 0.028`, also if `x` has the contribution `0`.
+* Numerical, not in Lean: `N = 50000`, `B = 500`, `σ = 1`, 100 steps. The usual account gives `ε ≈ 0.71804` at `δ = 10⁻⁵`. The example of
+  `loader_jump_ge` has `δ > 0.63` at `ε = 0.718` in both directions. This value uses the exact law of the count. `jumpBound` alone is
+  negative here.
+* Numerical (rounded), not in Lean: ratio rule at `δ = 10⁻⁵`. For `N = 500`, `B = 30`, `T = 420`, `σ = 4.717` the pair of `dominates_ruleRun` gives
   `ε = 1.35` (the larger of the two directions), and the usual account gives `1.00`. For `N = 20000`, `B = 500`, `T = 2000`, `σ = 1.5` the two values are `3.69` and `3.68`.
 
 ## Earlier work
 
 PARTLY KNOWN. arXiv 2602.17454v1 (Section 4.3.7, Figure 8) shows a program with the loader rule. The caption says that this rate comes from the
 size of the data set, which is private under add/remove. The text of the section treats the expected batch size (a divisor). It gives no size
-of the effect and does not name the jump. arXiv 2405.20769v2 (discussion) says in one remark that a rate computed from the batch size uses the
-private size of the data set, without a number. arXiv 2605.15648v1 and public issue reports treat the DIVISOR for a fixed rate; `DPLean.Sampling.RealizedDivisor`
-also treats a divisor. We did not find the jump of the loader rule, its size, the statement that no account from (rate, noise, steps) is valid,
-or the size for the ratio rule. The domination and the order-2 identity FOLLOW EASILY from known results (dominating pairs of Zhu, Dong and
+of the effect and does not name the jump. arXiv 2405.20769v2 (Section 9) says in one remark that a rate computed from the batch size uses the
+private size of the data set, and proposes a private estimate of the size; it gives no number for the effect. arXiv 2007.12674v2 (Sections 4.1
+and 4.3) shows for another sampling design (a sample of fixed size) that a sample size computed from the private population size can increase
+the privacy loss; one example rounds the sizes 14 and 15 to the sample sizes 1 and 2. arXiv 2605.15648v1 and public issue reports treat the DIVISOR for a fixed rate; `DPLean.Sampling.RealizedDivisor`
+also treats a divisor. We did not find the lower bound at the jump of the loader rule, the statement `no_valid_account`, or the size for the
+ratio rule. The domination and the order-2 identity FOLLOW EASILY from known results (dominating pairs of Zhu, Dong and
 Wang; joint release of the pattern). The rule `1 / len(data_loader)` was read in public code on 25 December 2026; the code was not run.
 -/
 
@@ -460,7 +473,8 @@ noncomputable def ruleRun (ρ : ℕ → ℝ≥0∞) (σ : ℝ≥0) (g : ∀ t : 
     (hg : ∀ t u, Measurable fun h => g t h u) (T : ℕ) (D : Finset U) : Measure (Fin T → E) :=
   dpsgd (fun _ => ρ D.card) (fun _ => σ) g hg T D
 
-/-- The loader rule: `1 / ⌈N / B⌉`. (For `N = 0` the value is `∞`; no theorem uses it.) -/
+/-- The loader rule: `1 / ⌈N / B⌉`. (For `N = 0` the value is `∞`. The privacy theorems for the loader rule
+use data sets with at least one record.) -/
 noncomputable def loaderRate (B N : ℕ) : ℝ≥0∞ := ((N ⌈/⌉ B : ℕ) : ℝ≥0∞)⁻¹
 
 /-- With `m B` records the loader rule gives `1/m`. -/
@@ -589,7 +603,8 @@ theorem exists_batch_forall_gt {m : ℕ} (hm : 0 < m) (σ : ℝ≥0) {T : ℕ} (
   exact (hB₀ B (by omega)).trans_le
     (loader_jump_ge hm (by omega) σ T he hx hcard ε).1
 
-/-- **No account from the rate, the noise and the number of steps is valid for the loader rule.** Let `acc` be any function of (rate, noise,
+/-- **No account below 1 from only the rate, the noise, the number of steps and `ε` is valid for all batch sizes** (loader rule, a rate `1/m`
+with `m ≥ 1`, `T ≥ 1`). Let `acc` be any function of (rate, noise,
 steps, `ε`) that has a value below 1 at `(1/m, σ, T, ε)`. Then there are a batch size, two neighbours and contributions of norm at most 1 such
 that the rate of the smaller data set is `1/m` and the divergence is larger than the value of `acc`. -/
 theorem no_valid_account {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
@@ -944,7 +959,8 @@ theorem bit_order_two {q r : ℝ} (hq0 : 0 < q) (hq1 : q < 1) :
   field_simp
   ring
 
-/-- The order-2 moment `∑_b P(b)² / Q(b)` of two laws of the pattern. -/
+/-- The order-2 moment `∑_b P(b)² / Q(b)` of two laws of the pattern, as a real number. It is the true moment if `P` has no mass where `Q` has
+none. (In Lean `x / 0 = 0`, so the sum omits the patterns with `Q(b) = 0`.) -/
 noncomputable def patternMoment {J : Type*} [Fintype J] [DecidableEq J] (P Q : Measure (J → Bool)) : ℝ :=
   ∑ b : J → Bool, P.real {b} ^ 2 / Q.real {b}
 
@@ -1336,8 +1352,8 @@ theorem dominates_ruleRun {ρ : ℕ → ℝ≥0∞} {σ : ℝ≥0} (hσ : σ ≠
     (fun _ _ => hρ) (fun _ _ => hρ') (σ := fun _ => σ) (fun _ => hσ) (C := fun _ => C) hg T D hx hC
 
 /-- **The repair: a public rate.** If the rate does not depend on the data set, the usual curve bounds both directions, for `ε ≥ 0`. The number
-of steps `T`, the noise `σ` and the rule `g` are the same in both runs by the type of `ruleRun`. A divisor is not in the model; it must also be
-public. -/
+of steps `T`, the noise `σ` and the rule `g` are the same in both runs by the type of `ruleRun`. A divisor is not in the model; a
+public divisor is post-processing. -/
 theorem ruleRun_public {q : ℝ≥0∞} (hq : q ≤ 1) {σ : ℝ≥0} (hσ : σ ≠ 0) {C : ℝ}
     {g : ∀ t : ℕ, (Fin t → E) → U → E} (hg : ∀ t u, Measurable fun h => g t h u) (T : ℕ)
     (D : Finset U) {x : U} (hx : x ∈ D) (hC : ∀ t h, ‖g t h x‖ ≤ C) {ε : ℝ} (hε : 0 ≤ ε) :

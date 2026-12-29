@@ -5,17 +5,17 @@ import DPLean.Prediction.SpeculativeDecoding
 
 ## The setting
 
-This is view B of `DPLean.Prediction.SpeculativeDecoding`. A target model has the law `p` or `p'` for the next token, with all ratios in
-`[e^(-ε₀), e^ε₀]`. A public draft model has the law `q`. The observer sees the output token, the accept bit and the rejected draft token.
-There are `T` tokens. After each history the adversary chooses a new neighbouring pair and a new draft law
-(`adaptiveValues (draftPairs Ω ε₀) T ε`). That file has the exact one-token curve for `ε ≥ 0`, and for `T` tokens the exact value only for
+This is view B of `DPLean.Prediction.SpeculativeDecoding`. A target model has the law `p` or `p'` for the next token, with
+`p x ≤ e^ε₀ p' x` and `p' x ≤ e^ε₀ p x` for each token `x` (`RatioAdj`; both can be `0`). A public draft model has the law `q`.
+The observer sees the output token, the accept bit and the rejected draft token. There are `T` tokens. After each history the adversary
+chooses a new neighbouring pair and a new draft law (`adaptiveValues (draftPairs Ω ε₀) T ε`). That file has the exact one-token curve for `ε ≥ 0`, and for `T` tokens the exact value only for
 `ε ≥ T ε₀`.
 
 | Choice | In this file |
 |---|---|
 | Draft length | One draft token for each step. Blocks of drafts are not in Lean. |
 | Draft model | Public: the same `q` for both data sets, after each history |
-| Neighbouring data | All ratios of the two target laws are in `[e^(-ε₀), e^ε₀]`, after each history. The relation is symmetric. |
+| Neighbouring data | The two inequalities of `RatioAdj` for the two target laws, after each history. The relation is symmetric. |
 | Number of tokens | `T` is fixed |
 | Arithmetic | Real numbers |
 
@@ -27,7 +27,8 @@ There are `T` tokens. After each history the adversary chooses a new neighbourin
 
 ## The results
 
-All results assume `ε₀ ≥ 0`, with one exception: `starLevel_lt_exp` assumes `ε₀ > 0`.
+The results about the star pair laws and about view B assume `ε₀ ≥ 0`. `starLevel_lt_exp` assumes `ε₀ > 0`. The general step
+`transcript_dominated` has no `ε₀`.
 
 *Each finite vocabulary (no condition on the number of tokens in it).*
 
@@ -49,8 +50,9 @@ All results assume `ε₀ ≥ 0`, with one exception: `starLevel_lt_exp` assumes
 * `exists_draftView_adaptive_ge`: for each `T` and **every** real `ε` some adaptive choice has a value of at least `1 - (1 - V)^T`.
 
 *Meaning.* Let the vocabulary have at least four tokens. Suppose that only the ratio bound `ε₀` for each token is known, and that the
-rejected drafts are visible. Then a privacy statement for `T` tokens needs `δ ≥ 1 - (1 - V)^T`, for every `ε`. A larger `ε` does not make this
-`δ` smaller. From `ε = T ε*` on, this `δ` is also sufficient.
+rejected drafts are visible. Then a guarantee for `T` tokens that is valid for all admissible laws needs `δ ≥ 1 - (1 - V)^T`, for every `ε`.
+A larger `ε` does not make this `δ` smaller. From `ε = T ε*` on, this `δ` is also sufficient. One given pair of models can have a smaller
+privacy loss.
 
 *Numbers (numerical, rounded).*
 
@@ -81,22 +83,30 @@ large `ε` this shows that the event of `P'`-mass `0` has `P`-mass at least `V`.
 ## Limits
 
 * For `T ≥ 2` and `ε < T ε*` the account is only an upper bound in this file. For `T = 2` and `ε ≥ ε*` the exact value is in
-  `DPLean.Prediction.SpeculativeTwoPairs`; for `ε₀ = ε = 1` it is `0.7706`, and the account is `0.7848` (rounded). Numerical: for the tested cases (`ε₀` from `0.1` to `2`, `T`
-  from `2` to `7`, `ε ≥ 0`) the account is at most `0.026` above the value of an explicit adaptive strategy.
+  `DPLean.Prediction.SpeculativeTwoPairs`; for `ε₀ = ε = 1` it is `0.7706`, and the account is `0.7848` (numerical, rounded).
+* Numerical (not in Lean), on the grid `ε₀ = 0.1, 0.2, …, 2`, `T = 2, …, 7` and `ε = j ε* / 20` with `0 ≤ j ≤ 20 T`: the account is at most
+  `0.026` above the value of an adaptive strategy. After each history the strategy takes the best of four pairs: the three-token example, the
+  four-token example, and the two examples in the reverse order. The grid does not prove a bound for all parameters.
 * For fewer than four tokens in the vocabulary the file has only the upper bound.
-* We do not claim that `T ε*` is the smallest level with the value `1 - (1 - V)^T`.
+* `T ε*` is sufficient for the value `1 - (1 - V)^T`. It is not always the smallest such level. Numerical, for `ε₀ = 1` and `T = 2`: the
+  formula of `TwoPairs.isGreatest_two_tokens` has this value from `ε = 1.2015` on, and `2 ε* = 1.5633`. This also gives some smaller levels
+  for `T ≥ 3`, by basic composition with the one-token bound (hand argument, not in Lean).
+  `DPLean.Prediction.SpeculativeManyTokens` proves smaller levels for `T ≥ 3`. The complete curve for `T ≥ 3` is open.
 * The values are over all admissible laws. They are not a statement about one given pair of models or about typical text.
 
 ## Earlier work
 
-* Composition of dominating pairs for adaptive steps is KNOWN: arXiv 2106.08567, Theorem 10. `transcript_dominated` is a version for finite
-  sums. That a dominating pair exists for a known curve is also KNOWN there (Lemma 9).
+* Composition of dominating pairs for adaptive steps is KNOWN: arXiv 2106.08567v3, Theorem 10. `transcript_dominated` is a version for finite
+  sums. That a dominating pair exists for a known curve is also KNOWN there (Proposition 8 and Lemma 9).
+* The star pair follows easily from the one-token curve of `DPLean.Prediction.SpeculativeDecoding`. For `ε₀ > 0`, apply Algorithm 1 of
+  arXiv 2207.04380v1 (see Lemma 3.2 there) to this curve with the levels `0, 1 / s, 1, s, ∞`. The result is the star pair. The range
+  `ε ≥ T ε*` follows easily from the largest finite likelihood ratio `s` of the star pair, and the lower bound from `exists_draftView_ge`.
 * Side channels of speculative decoding are KNOWN: arXiv 2411.01076 (packet sizes, attacks and padding, without differential privacy).
   arXiv 2610.38126 compares the joint view of draft and answer with a public reference, not with a neighbouring data set. More sources are in
   `DPLean.Prediction.SpeculativeDecoding`.
-* The privacy cost of the visible run time of a rejection sampler is KNOWN (arXiv 2108.00965, Theorem 10 and Corollary 11). There the
-  observer sees the number of iterations, not the rejected proposals.
-* This five-point pair and the range `ε ≥ T ε*`: NOT FOUND in the sources that we examined (25 December 2026).
+* Bounds for the privacy cost of the visible run time of a rejection sampler are KNOWN (arXiv 2108.00965v2, Theorem 10; Corollary 11 adds
+  the sampled answer). There the observer sees the number of iterations, not the rejected proposals.
+* We did not find this application to speculative decoding in the sources that we examined (29 December 2026).
 -/
 
 open Finset

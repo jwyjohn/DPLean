@@ -14,11 +14,12 @@ the standard normal distribution function.
 
 ## The results
 
-* `stopLaw_test_le`, `stopProb_sub_le_oneBitGain` (each number `T` of checks, each factor `g ≥ 0`): let `p_t ≤ q_t` be the stop probabilities of two
-  runs at check `t`. For each event `A` about the stopping time, `P(A) - g Q(A)` is at most the larger of `0` and
+* `stopLaw_test_le`, `stopProb_sub_le_oneBitGain` (each number `T` of checks, each factor `g ≥ 0`): let `p_t ≤ q_t` be the probabilities of a stop
+  at check `t` in two runs, given that the run did not stop before. For each event `A` about the stopping time, `P(A) - g Q(A)` is at most the larger of `0` and
   `max_J (∏_{t ∈ J} (1 - p_t) - g ∏_{t ∈ J} (1 - q_t))`, with the maximum over the sets `J` of checks. The set form is for events, and
   `stopLaw_test_le` is for randomised tests.
-* `phi_mul_lt_Phi_sq`, `prod_Phi_shift_le`: the analytic fact, and its consequence that equal thresholds are best.
+* `phi_mul_lt_Phi_sq`, `prod_Phi_shift_le`: the analytic fact, and its consequence: one common normalized threshold is enough to
+  attain the worst value over all thresholds and all adjacent scores.
 * `stopTime_late_le` (`T ≥ 1`, `σ > 0`, `Δ ≥ 0`, `ε ≥ 0`): if the scores of `P` are the smaller ones, then
   `P(A) - e^ε Q(A) ≤ sup_a (Φ(a + s)^T - e^ε Φ(a)^T) = lateProfile T s ε`.
 * `stopTime_early_le` (each `T`, `σ > 0`, `Δ ≥ 0`, `ε ≥ 0`): if the scores of `P` are the larger ones, then
@@ -39,8 +40,9 @@ the standard normal distribution function.
    thresholds do not depend on earlier noisy scores. The model at check `t` must not depend on the validation patient. The theorem gives no
    guarantee for the training patients. A patience rule, a moving average or a learning rate that reacts to the noisy score is outside the
    theorem. The rule of `sum_rule_gap` shows the effect: for `s = 1`, `ε = 0`, `T = 3` it has the gain 0.614 with the best `a`, and the formula gives 0.501 (numerical).
-4. All scores move in the same direction. With mixed signs the formula fails: for `s = 1`, `ε = 0`, `T = 3` a search finds 0.5097 against 0.5011
-   (numerical).
+4. All scores move in the same direction. With mixed signs the formula fails. Numerical (not in Lean), for `T = 3`, `σ = Δ = 1`,
+   `ε = 0`: the thresholds `(0.735, 0.249, 0.249)`, the scores `(-0.5, 0.5, 0.5)` against `(0.5, -0.5, -0.5)` and the event "stop at check 2
+   or 3" give 0.5097, and the formula gives 0.5011.
 
 | Object | Model in this file |
 | --- | --- |
@@ -48,18 +50,20 @@ the standard normal distribution function.
 | noise | the product law `scoreLaw σ v` of `N(v t, σ²)` |
 | stopping time | `stopTime c x`: the smallest `t` with `c t ≤ x t`, or `none` |
 | one patient | `ScoreAdj Δ u v`: `u t ≤ v t ≤ u t + Δ` for each `t` |
-| randomness of the training | not modelled; the theorem applies to each fixed value of it, if it does not depend on the patient or on the noise |
+| randomness of the training | not modelled; the theorem applies to each fixed value of it, if it does not depend on the patient or on the noise, and if `ScoreAdj` holds for each value |
 
 ## What it means
 
-`Φ(a)^T` is the probability that `T` independent standard normal variables are all below `a`. So the cost of `T` checks is the cost of a threshold test
-on the maximum of `T` normal variables against the same maximum shifted by `s`. This is never higher than the cost of the composition of `T`
+`Φ(a)^T` is the probability that `T` independent standard normal variables are all below `a`. So the worst cost of `T` checks, over all
+thresholds and all adjacent scores, is the worst cost of a threshold test on the maximum of `T` normal variables against the same maximum shifted by `s`. This is never higher than the cost of the composition of `T`
 Gaussian mechanisms, and it is much lower for large `T`. Numerical, not in Lean: the noise `σ/Δ` for `(1, 1e-5)` is 11.3 against 16.7 for `T = 20`, and 16.6 against 37.3 for `T = 100`.
 
 This does not make Gaussian noise the best choice. AboveThreshold with Laplace noise (scale `2Δ` for the threshold and scale `2Δ` for each query, `ε = 1`,
-scores that move in the same direction) has the total standard deviation `4.0 Δ` for every `T`. The values here, for `(1, 1e-5)`, are 3.7 for `T = 1` and 5.0 for `T = 2`. So
-AboveThreshold with Laplace noise is lower from `T = 2` on. For `T = 1` no threshold noise is necessary, and Laplace noise of scale `Δ` has the
-standard deviation `1.4 Δ`. So Laplace noise is lower for every `T` at this privacy level (numerical, not in Lean).
+scores that move in the same direction) is purely `ε`-DP for every `T` (known: arXiv 1603.01699v2, Theorem 4.9; arXiv 2305.01177v2, Lemma 3.1).
+In one comparison the difference of its two noises has the standard deviation `4 Δ`. The values here, for `(1, 1e-5)`, are approximately
+`3.731 Δ` for `T = 1` and `5.025 Δ` for `T = 2`. So AboveThreshold with Laplace noise is lower from `T = 2` on. For `T = 1` no threshold noise is necessary, and Laplace noise of scale `Δ` has the
+standard deviation `1.4 Δ`. So Laplace noise is lower for every `T` at this privacy level (numerical, not in Lean). This
+compares only the standard deviation of the noise in one comparison.
 
 "One bit is enough" is a statement about the family of instances, not about each instance. The product over `J` is the probability of "never" in a
 different run, which has only the checks of `J`. In one fixed instance another event can be better than "never". An example by hand, not in Lean:
@@ -84,7 +88,8 @@ noisy score leaves an interval).
 
 ## Earlier work
 
-We did not find the exact value in the literature; the search was thin. Related bounds: target charging (arXiv 2302.11044, arXiv 2612.17559),
+We did not find the exact value in the literature; the search was thin. Related bounds: target charging (arXiv 2302.11044, arXiv 2612.17559; Appendix
+B.3 of version v1 of the second paper has Gaussian noise and a score with a lower bound, and releases the noisy score after a positive test),
 AboveThreshold with Gaussian noise on the threshold and on the queries (Zhu and Wang, NeurIPS 2020; arXiv 2402.06137), and private sequential
 tests (arXiv 2508.06377). The statement about one bit is small, so an old source is possible.
 -/

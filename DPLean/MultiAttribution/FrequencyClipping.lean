@@ -14,7 +14,7 @@ as a negative node. The last comment of Algorithm 1 says "sensitivity C".
 **The reading.** The frequencies are computed again in the neighbouring batch. Algorithm 1 reads the frequencies from its batch.
 
 **The result for this reading.** The inequality as printed fails for these parameters: `k = 4` negative nodes, each cap `K ≥ 1` for the
-positive degree, and each `C > 0`. The paper uses `K = 5` in its experiments, and `K = 5`, `k = 4` as the
+positive degree, each `C > 0`, and arbitrary gradients of the tuples. The paper uses `K = 5` in its experiments, and `K = 5`, `k = 4` as the
 default in its Section 5.1.
 
 * `algorithmOne_sixTuples`, `not_algorithmOneSensitivity`: a batch with six tuples. For suitable gradients the output of Algorithm 1
@@ -25,10 +25,15 @@ default in its Section 5.1.
 *The reason.* The removal of a node makes the frequencies of its neighbours smaller. So tuples *without* the removed node can get a larger
 clip norm. Then their contribution also changes. The printed proof (Appendix A, equation (4)) has no term for the tuples without `u`.
 
-**What stays valid.** The printed bounds hold if the clip norms are not computed again (`fixedNorms_change_le`,
-`fixedNorms_algorithmOne_le`). This file proves nothing about the final `(ε, δ)` guarantee of the paper. Numerical, not in Lean: at the
-default sampling rate `10⁻⁵` of its Section 5.1 we found no violation. At the rate `1`, with `K = 5` and arbitrary gradients, the change of
-Algorithm 1 can be `7/4 C`, and then the printed bound (Corollary 4.1) is too small.
+**What stays valid.** The printed bounds hold if both sums use the clip norms of the original batch (`fixedNorms_change_le`,
+`fixedNorms_algorithmOne_le`). These two statements compare two sums. They are not a privacy statement for a mechanism that computes
+the clip norms from private data.
+
+**What is not decided here.** This file is only about the sensitivity of the clipped sum before the noise. Corollary 4.1 of the paper is a
+Rényi privacy bound for the mechanism with random batches, and Section 5.1 converts it to `(ε, δ)`. This file proves nothing about these two
+guarantees. A large change for one pair of batches does not decide them, because the batch is random. Numerical, not in Lean: for `K = 5`,
+`k = 4` and arbitrary gradients, a valid batch with ten tuples gives the change `7/4 C` for Algorithm 1. This is also a statement about the
+sensitivity only.
 
 ## The general setting
 
@@ -47,9 +52,9 @@ frequency of at least two.
 ## The results
 
 All results of this section are for `r ≥ 2`, `K ≥ 1` and `C ≥ 0`. The exact values and the optimality need a space `E` with a nonzero
-vector.
+vector. The table gives the factors in front of `C`. The optimality compares the rules at `C = 1`.
 
-| Rule | Clip norm divided by `C` | Largest change divided by `C` | Theorem |
+| Rule | Clip norm, factor of `C` | Largest change, factor of `C` | Theorem |
 |---|---|---|---|
 | `maxRule` | `1 / M` | `1 + K (r - 1) / 2`, for `K ≥ 2` | `maxRule_isGreatest` |
 | `halfMaxRule` | `1 / (2 M)` | half of this value; `27/4` for `r = 6`, `K = 5` (removal only, `K` bounds the total frequency) | `halfMaxRule_isGreatest`, `halfMaxRule_six_five` |
@@ -59,11 +64,12 @@ vector.
 
 * *Upper bounds* for all batches and all vectors, for the removal of all records of one entity: `harmonicRule_change_le`,
   `maxRule_change_le`, `mixRule_change_le`. The harmonic rule is not negative (`harmonicRule_nonneg`). It is `0` for some records, for
-  example at the frequencies `(K, 2, ..., 2)`. `mixRule` with `λ < 1` avoids this.
-* *Optimality.* `IsUnitRule E r K w` says that `w` is not negative and that its largest change is at most `C`, for `C = 1`.
+  example at the frequencies `(K, 2, ..., 2)` for `K ≥ 2`. `mixRule` with `0 ≤ λ < 1` avoids this: it is at least `(1 - λ) / K`.
+* *Optimality.* `IsUnitRule E r K w` says that `w` is not negative and that its largest change is at most `1` for `C = 1`. All comparisons
+  are at multisets of exactly `r` frequencies between `1` and `K`.
   - `IsUnitRule.le_harmonicRule_ones`: each such rule is at most the harmonic rule at the frequencies `(a, 1, ..., 1)`.
-  - `IsUnitRule.le_harmonicRule`: if it agrees with the harmonic rule at `(1, ..., 1)`, it is at most the harmonic rule at *every* vector
-    of frequencies. So the comparison at every vector is only with rules that give isolated records the largest possible weight.
+  - `IsUnitRule.le_harmonicRule`: if it agrees with the harmonic rule at `(1, ..., 1)`, it is at most the harmonic rule at *every* such
+    multiset. So the comparison at every vector is only with rules that give isolated records the largest possible weight.
   - `IsUnitRule.le_pair_one`, `IsUnitRule.le_pair`: the same two statements for records with two entities.
   - `IsUnitRule.le_mixRule_ones`: each such rule that is at least `(1 - λ) / K` everywhere is at most `mixRule λ` at `(a, 1, ..., 1)`.
   - `not_exists_largest_unitRule`: for `K ≥ 2` no unit rule is the largest at all frequencies.
@@ -72,7 +78,7 @@ vector.
   (`maxRule_record_isGreatest`, for `K ≥ 2`).
 
 *Comparison at the same noise.* Divide each rule by its largest change. Then `maxRule` gives each record a smaller clip norm than the
-constant rule, for `r ≥ 3` (`maxRule_calibrated_lt`). For `r = 6` and `K = 5`, a record with the frequencies `(1, ..., 1)` gets `17/60`
+constant rule, for `r ≥ 3` and `K ≥ 2` (`maxRule_calibrated_lt`). For `r = 6` and `K = 5`, a record with the frequencies `(1, ..., 1)` gets `17/60`
 from the harmonic rule, `1/5` from the constant rule, and `2/27` from the calibrated `maxRule` (`isolated_six_five`).
 
 ## The proof
@@ -103,7 +109,8 @@ with largest change at most `1` this gives `IsUnitRule.tree_le`. The optimality 
 | Bounds | Proposition 4.1; the comment in Algorithm 1 | `PropositionFourOne`, `AlgorithmOneSensitivity` |
 
 The constraints make the class of batches smaller. So they make the two negative statements stronger. In the examples the removed node is
-not a negative node, so no tuple is replaced.
+not a negative node, so no tuple is replaced. `EdgeTuple` does not record which end of the positive edge a negative node is joined to. The
+frequencies do not depend on this choice.
 
 ## Limits
 
@@ -113,7 +120,7 @@ not a negative node, so no tuple is replaced.
   `harmonicRule` and `mixRule` are for removal only. They do not hold for the relation of the paper: there a tuple with a replaced negative
   node stays in the batch, and both its old and its new gradient count. For `K = 5` and `k = 4`, the harmonic rule with the cap `K + 1 = 6`
   changes the sum by `1.243 C` in one valid batch, and Algorithm 1 changes by `29/4 C` in a valid batch with 31 tuples (numerical, not in
-  Lean). So the noise must be larger for that relation. The exact value for it is not in this file.
+  Lean). So `C` is not a global sensitivity bound for the harmonic rule under that relation. The exact value for it is not in this file.
 * The optimality is about symmetric rules: `w` is a function of the multiset of the frequencies.
 * The file has no statement about sampling, noise or a privacy budget.
 
@@ -121,8 +128,9 @@ not a negative node, so no tuple is replaced.
 
 * KNOWN: weights that depend on the degrees, for node privacy (arXiv 1905.10477) and for the privacy of one edge (wPINQ, arXiv 1203.3453;
   it uses the weight `1 / max degree` for triangles). Degree-dependent weights that are computed again for the neighbour data set, for
-  another problem: arXiv 2502.08878. Records with several users, also with a public incidence structure: arXiv 2503.03622. The constant
-  rule `1 / K` is usual contribution bounding. The paper names more general functions of the frequency as future work (Appendix F).
+  another problem: arXiv 2502.08878. Records with several users, also with a public incidence structure: arXiv 2503.03622. Bounds on the
+  contributions of records with several owners: arXiv 2507.23432. The constant rule `1 / K` is usual contribution bounding.
+  The paper names more general functions of the frequency as future work (Appendix F).
 * NOT FOUND: the exact values, the harmonic rule, its optimality for isolated records, and a public report of the gap in the printed bound. We searched arXiv
   and the web. We could not check the list of citing papers completely.
 -/
@@ -444,7 +452,7 @@ theorem load_freqs (S : Finset ι) (e : ι) :
     load (freqs own S e) = (∑ x ∈ own e, if 2 ≤ freq own S x then (1 : ℝ) else 0) + maxLoad ((own e).sup (freq own S)) := by
   rw [load, countP_freqs, sup_freqs]
 
-/-- In a smaller batch each record has a smaller load. -/
+/-- In a smaller batch the load of a record is not larger. -/
 theorem load_mono {S S' : Finset ι} (hS : S' ⊆ S) (e : ι) : load (freqs own S' e) ≤ load (freqs own S e) := by
   rw [load_freqs, load_freqs]
   refine add_le_add (Finset.sum_le_sum fun x _ => ?_) (maxLoad_mono (Finset.sup_mono_fun fun x _ => freq_mono hS x))
@@ -1060,7 +1068,8 @@ theorem IsUnitRule.chain_le (h : IsUnitRule E (s + 1) K w) (hs : 1 ≤ s) {c : �
         = (1 - K * c) * (harm (n - 1) - harm (a - 1)) / (K * s) + (1 - K * c) * (1 / n) / (K * s) := by ring
     linarith
 
-/-- The mixture of the harmonic rule and the constant rule `1 / K`. It is at least `(1 - t) / K` (`le_mixRule`). -/
+/-- The mixture of the harmonic rule and the constant rule `1 / K`. For `t ≥ 0`, `r ≥ 2`, `K ≥ 1` and possible frequencies it
+is at least `(1 - t) / K` (`le_mixRule`). -/
 noncomputable def mixRule (t : ℝ) (r K : ℕ) (m : Multiset ℕ) : ℝ := t * harmonicRule r K m + (1 - t) / K
 
 /-- **The largest value at `(a, 1, ..., 1)` with a floor.** Each unit rule that is at least `(1 - t) / K` everywhere is at most `mixRule t`

@@ -9,25 +9,32 @@ import Mathlib.Probability.Moments.Variance
 **The printed statement.** arXiv 2603.00811v1, Appendix D.1.1, equations (31) and (32) ("DP noisy max"). There is a public pool of `m`
 images and a private set of targets. The score of a pool image `x` is `max_t (cos(x, t) + noise)`. The noise is Gaussian with the standard
 deviation `σ = (2/ε) √(2 log(1.25/δ))`. The printed claim is `(ε, δ)`-DP if one target is added or removed. One of the three observers
-of the paper sees all `m` scores (Section 3.1). The other two see the selection mask or the trained model.
+of the paper sees all `m` scores (Section 3.1). The other two see the selection mask or the trained model. The paper does not say if the
+claim is for one score or for all `m` scores, and it has no composition argument for the pool. This file reads it as a guarantee for the
+*joint release of all `m` scores* with one privacy budget.
 
-**The result.** The guarantee as printed fails for these parameters: `m = 12,800,000` pool images, `1000` against `1001` targets, `ε = 2`,
-`δ = 10⁻⁵`, the printed `σ`, and fresh noise for each pair (image, target) (`not_dp_cosine_thousand_printed`, for each `ε` in `(0, 2]`). More noise
-does not help: for *each* noise scale `σ > 0` the release is not `(ε, 1/10)`-DP for any `ε ≤ 2` (`not_dp_cosine_thousand`), and it is not
+**The result.** The set of possible targets is infinite. The guarantee as printed fails for these parameters and this reading:
+`m = 12,800,000` pool images, `1000` against `1001` targets, `δ = 10⁻⁵`, each `ε` in `(0, 2]`, the printed `σ`, and fresh noise for each pair
+(image, target) (`not_dp_cosine_thousand_printed`). More noise does not help for this release: for each pool, each encoder and *each* noise
+scale `σ > 0` the release is not `(ε, 1/10)`-DP for any `ε ≤ 2` (`not_dp_cosine_thousand`), and it is not
 `(ε, 3/10)`-DP for any `ε ≤ 1` (`not_dp_cosine_thousand_eps_one`). For `100` against `101` targets it is not `(2, 9/10)`-DP (`not_dp_cosine`,
-`not_dp_cosine_printed`).
+`not_dp_cosine_printed`). A failure of DP means that there is a pair of target sets for which the inequality fails, not that it fails for
+each pair. The theorem for `1000` targets does not say that *one* score breaks the printed guarantee.
 
-**Which numbers occur together in the paper.** The pool size (a rounded value, Section 4), `δ = 10⁻⁵` and the values `0.1, 0.5, 1, 2, 5, 10` of
-`ε` (Appendix D.1.3; Tables 4 and 5 also have `100` and `1000`) are parameters of the experiments with noise. The experiment with noise in
-Figure 8 has `1000` targets. Its caption does not say if the noise is the noisy maximum or the noisy mean. The number `100` is a
-target size of the experiments *without* noise (Section 4.3). So the numbers with `1000` targets are the numbers of an experiment with noise, and
-the numbers with `100` targets are not.
+**Which numbers are in the paper.** The paper reports a pool of 12.8 million images (Section 4), `δ = 10⁻⁵` and the values
+`0.1, 0.5, 1, 2, 5, 10` of `ε` (Appendix D.1.3; Tables 4 and 5 also have `100` and `1000`). Figure 8 (attack success against `ε`) has a target
+set of the size `1000`. Its caption does not say if the noise is the noisy maximum or the noisy mean, and it does not say how many targets
+one run uses. So we do not say that one experiment of the paper has all numbers of the theorem. The set with `1001` targets is a part of the
+proof. The number `100` is a target size in Section 4.3, before the paper adds noise. We did not find an experiment with the noisy maximum and
+`100` targets.
 
 **The data sets of the proof.** The guarantee is a statement about all target sets, so one special choice is sufficient. In the target sets
-of the theorems above all targets have almost the same similarity to each pool image. Copies of one image are an example
-(`not_indist_thousand`). This is not the worst case. Numerical (not in Lean): for `1000` against `1001` targets, `ε = 2` and the printed `σ`,
-`δ` is approximately `0.82` for equal similarities. It is more than `0.99` if the old targets have the similarity `-1` and the added target has
-the similarity `1`. For one
+of the theorems above all targets have almost the same similarity to each pool image. `not_indist_thousand` is for two given sets: there the
+old targets have exactly the same similarity to each pool image, and the added target has at least this similarity. Different records with
+the same embedding are an example. Equal similarities are not the worst case. Numerical (not in Lean): for `1000` against `1001` targets,
+`m = 12,800,000`, `ε = 2` and the printed `σ`,
+`δ` is approximately `0.82` for exactly equal similarities. It is more than `0.99` if the old targets have the similarity `-1` and the added
+target has the similarity `1`, for all pool images. For one
 target against two targets, no such property is necessary (`quarter_exp_le_delta`). For more targets, `allTargets_le_of_indist` and
 `allTargets_cosine` give a bound for *each* target set and *each* added target; it depends on `σ`. Numerical (not in Lean): for `100`
 against `101` targets, `12,800,000` pool images and the printed `σ`, this bound with the best `u` is `0.49` for `ε = 2` and
@@ -36,14 +43,14 @@ printed guarantee fails for all target sets (numerical, not in Lean). For `1000`
 `ε` of the paper (numerical, not in Lean).
 
 **The cause.** One more target makes the maximum larger, also if the added target has the same similarity as the other targets. If all
-similarities to `x` are `s`, then `P(score ≤ s + σ u) = Φ(u)^n` for `n` targets. The number `n` is in the law, and `σ` and `s` are only a
+similarities to `x` are exactly `s`, then `P(score ≤ s + σ u) = Φ(u)^n` for `n` targets. The number `n` is in the law, and `σ` and `s` are only a
 change of scale and location. So more noise does not help. The scores of the pool images are independent, and the small effect of one
 score adds up.
 
 ## The two readings of the noise
 
-The text of the paper adds noise to each similarity. The index of the noise in equation (31) shows only the target. The paper does not
-settle which reading is correct. This file has both.
+The text of the paper adds noise to each similarity, for each pool image. The index of the noise in equation (31) shows only the target. The
+paper does not say if the noise values of different pool images are independent. This file has both readings.
 
 * Reading A, `freshScores`: a fresh noise value for each pair `(x, t)`.
 * Reading B, `sharedScores`: one noise value for each target `t`, the same for all pool images.
@@ -70,16 +77,18 @@ The DP theorems with `n` and `n + 1` targets are for each pool and each bounded 
 set of possible targets is infinite, for example the unit sphere of a space of dimension at least two (`infinite_sphere`). Then a set of
 `n + 1` targets with almost equal similarities exists (`exists_close_targets`), and a limit gives the bound. The theorems
 `oneScoreBound_le_of_indist`, `poolBound_le_of_indist`, `chernoffBound_le_of_indist`, `not_indist_thousand` and `not_indist_of_alike` are for two
-given target sets and do not need this assumption. There, all old targets have the similarity `s_x` to `x`, and the added target has a similarity
+given target sets and do not need this assumption. `quarter_exp_le_delta` needs only two possible targets. In the theorems for two given sets, all old targets have the similarity `s_x` to `x`, and the added target has a similarity
 of at least `s_x` (in `not_indist_of_alike` it is equal to `s_x`).
 
 ## The results for shared noise
 
-* `shared_replace_one`: one target is replaced by a different target, and the pool contains two images. If the two targets have different
-  similarity differences between the two images, then no `δ < 1` is valid, for each `ε` and each `σ`.
+* `shared_replace_one`: the target set has *exactly one* target, this target is replaced, and the pool contains two images. If the two targets
+  have different similarity differences between the two images, then no `δ < 1` is valid, for each `ε` and each `σ`. The file has no such
+  theorem for larger target sets.
 * `shared_delta_lower`: one target is added to `n` targets that have the same difference. If the added target has a different difference and
-  is at least as similar to the two images as the old targets, then `δ ≥ 1/(n+1)`, for each `ε` and each `σ`. For `n = 100` this is `1/101`.
-* `shared_cosine`: two orthonormal pool images give an example of the two theorems with cosine similarities: `δ ≥ 1` if one target is
+  is at least as similar to the two images as the old targets, then `δ ≥ 1/(n+1)`, for each `ε` and each `σ`. If we put `n = 100`
+  into this bound, it is `1/101`.
+* `shared_cosine`: two orthonormal pool images give an example of the two theorems with cosine similarities: `δ ≥ 1` if the only target is
   replaced, and `δ ≥ 1/2` if a second target is added.
 
 ## The proof
@@ -106,9 +115,10 @@ Its noise value is the largest one with probability at least `1/(n+1)` (`argmax_
 
 ## What stays valid
 
-* `oneScore_dp`: *one* score is a function of `n` noisy similarities. If the number of targets is public and one target is replaced, one
-  score is `(ε, δ(ε; 2/σ))`-DP for each `ε ≥ 0`. Here `δ(ε; μ)` is the exact Gaussian profile `deltaGauss`. The file does not compare this
-  value with the printed `δ` at the printed `σ`.
+* `oneScore_dp`: *one* score is a function of `n` noisy similarities. If the number `n ≥ 1` of targets is public, one target is replaced, the
+  similarities are in `[-1, 1]` and `σ > 0`, then one released score is `(ε, δ(ε; 2/σ))`-DP for each `ε ≥ 0`. Here `δ(ε; μ)` is the profile
+  `deltaGauss` of a Gaussian shift. For the score it is an upper bound. The theorem does not say that the printed `σ` makes this value at
+  most the printed `δ`. Numerical (not in Lean): for `δ = 10⁻⁵`, `ε = 10` and the printed `σ` the value is `2.3 · 10⁻⁵`.
 * The file does not refute a claim about the selection mask only (the paper has an observer that sees only the mask).
 * The file does not treat the variant of the paper with a noisy mean (DP mean).
 
@@ -119,9 +129,9 @@ Its noise value is the largest one with probability at least `1/(n+1)` (`argmax_
 | Score `max_t (cos(x,t) + noise)` | matches equation (31) (`noisyMax`, `cosSim`) |
 | Fresh or shared noise | NOT SETTLED by the paper; both readings are here |
 | One target is added or removed | the adjacency in the words of the paper (`AddRemoveTarget n`: `n` and `n + 1` targets, `n ≥ 1`) |
-| The two directions | `AddRemoveTarget` is symmetric (`AddRemoveTarget.symm`). For fresh noise, the smaller set has the larger probability of the event |
+| The two directions | `AddRemoveTarget` is symmetric (`AddRemoveTarget.symm`). Let `S'` be `S` with one more target. The lower bounds for fresh noise use `P_S(A) ≤ e^ε P_S'(A) + δ`. The lower bound for shared noise uses `P_S'(A) ≤ e^ε P_S(A) + δ`. "The direction from `P` to `Q`" means `Q(A) ≤ e^ε P(A) + δ`, as in `Indist` |
 | The size of the target sets | fixed `n ≥ 1`; a guarantee for all sizes gives this one (`dp_of_dp_all_sizes`). The maximum of an empty set has no value |
-| Output: all `m` scores | the strongest observer of the paper. The paper does not say "for each score" and does not mention composition |
+| Output: all `m` scores, with one privacy budget | our reading of the claim. The paper has an observer of all scores (Section 3.1). It does not say "for each score", and it does not mention composition |
 | Target sets | finite sets of different targets. Two different targets can have equal or almost equal embeddings |
 | The set of possible targets is infinite | assumption of the theorems for all encoders, not of the theorems for two given sets. A target is a record, so two targets can be copies of one image. The paper has no condition for the added target |
 | The encoder | any function into a real inner product space; it is public |
@@ -130,19 +140,24 @@ Its noise value is the largest one with probability at least `1/(n+1)` (`argmax_
 
 ## Limits
 
-The bounds for `δ` are lower bounds. The file does not prove that they are the exact values. Numerical (not in Lean): for equal
-similarities, `12,800,000` pool images and `1000` against `1001` targets, the exact `δ` for the direction from the larger to the smaller set
-is approximately `0.88` for `ε = 1`, `0.82` for `ε = 2`, `0.54` for `ε = 5` and `0.11` for `ε = 10`. For `1000` targets and `ε = 5` or
-`ε = 10` the file has no useful bound: the Chernoff bound is empty for each `a` (numerical, not in Lean). The bound `poolBound` uses
+The bounds for `δ` are lower bounds. The file does not prove that they are the exact values. Numerical (not in Lean): for exactly equal
+similarities of all targets, also of the added one, `12,800,000` pool images and `1000` against `1001` targets, the smallest `δ` for this pair
+is approximately `0.88` for `ε = 1`, `0.82` for `ε = 2`, `0.54` for `ε = 5` and `0.11` for `ε = 10`. The two directions give the same rounded
+values, and the values do not depend on `σ > 0`. They are not the values for all target sets. For `1000` against `1001` targets and
+`ε = 5` or `ε = 10` the file has no numerical theorem for each encoder with fresh noise: the Chernoff bound is empty for each `a` (numerical,
+not in Lean). The general step `pool_gap_sub` can still give a useful bound for a special similarity pattern. The bound `poolBound` uses
 Chebyshev's inequality. It is empty if `(1 + e^ε) e² (n+1)² ≥ m` (`poolBound_nonpos`). The file does not treat the vector of all scores for
 a public number of targets with fresh noise. It does not say which similarity pattern is the worst one.
 
 ## Earlier work
 
-Prior-art verdict: NOT FOUND for the statement about this mechanism (no comment and no erratum was found; the pages of OpenReview were not
-read). It is a KNOWN type of problem that the *value* of a noisy maximum is released, but the analysis is for the *index* of the maximum. For Laplace
-noise the sources are arXiv 1805.10277 and arXiv 2008.07485 (CheckDP); they were seen only in search results. The module
-`DPLean/Selection/GaussianWinnerSup.lean` has the exact worst case for the release of the index with Gaussian noise.
+We did not find an earlier statement of these counterexamples for this mechanism, and we did not find a comment or an erratum. The pages of
+OpenReview were not read. PARTLY KNOWN: the release of the *value* of a noisy maximum is different from the release of its *index*, and a
+guarantee for the index is not a guarantee for the value. For Laplace noise and a fixed list of queries this is in arXiv 1805.10277
+(Section 5.1, Algorithm 7) and in arXiv 2008.07485v2 (CheckDP, Appendix D.1). Here one more target also changes the number of the noisy
+candidates. `oneScore_dp` follows easily from the known profile of the Gaussian mechanism (arXiv 1805.06530). The module
+`DPLean/Selection/GaussianWinnerSup.lean` treats the release of the index for noisy counts, with different adjacency relations. It has
+attained maxima in some cases and least upper bounds in other cases.
 -/
 
 open MeasureTheory ProbabilityTheory Set
@@ -155,7 +170,7 @@ variable {X T : Type*}
 /-! ### The mechanisms -/
 
 /-- The maximum over the targets `t ∈ S` of the noisy similarity `c t + z t`. Here `c t` is the similarity of the target `t` to one pool
-image, and `z t` is the noise. For the empty set the value is `0`; no theorem about privacy uses this value. -/
+image, and `z t` is the noise. For the empty set the value is `0`. The lower bounds for `δ` are for nonempty target sets. -/
 noncomputable def noisyMax (S : Finset T) (c : T → ℝ) (z : S → ℝ) : ℝ := ⨆ t : S, (c t + z t)
 
 /-- The law of the score of one pool image: `max_t (c t + N(0, σ²))`, with independent noise values. -/
@@ -179,7 +194,7 @@ def AddTarget (n : ℕ) (S S' : Finset T) : Prop := S.card = n ∧ ∃ t, ∃ h 
 /-- One target is added or removed. The smaller set has `n` targets. -/
 def AddRemoveTarget (n : ℕ) (S S' : Finset T) : Prop := AddTarget n S S' ∨ AddTarget n S' S
 
-/-- One target is replaced. The two sets have `n` targets. -/
+/-- One target is replaced. The two sets have `n` targets: a common part and one more target in each set. These two targets can be equal. -/
 def ReplaceTarget (n : ℕ) (S S' : Finset T) : Prop :=
   S.card = n ∧ ∃ R a b, ∃ (ha : a ∉ R) (hb : b ∉ R), S = Finset.cons a R ha ∧ S' = Finset.cons b R hb
 
@@ -403,8 +418,8 @@ section OneScore
 variable [Fintype X]
 
 /-- **One score, two given target sets.** `S` has `n ≥ 1` targets and `S'` has one more. For one pool image `x`, the targets of `S` have a
-similarity of at most `s`, and the targets of `S'` have a similarity of at least `s`. If the release is `(ε, δ)`-close for the direction
-from `S'` to `S`, then `δ ≥ (1/(n+1)) (n/((n+1) e^ε))^n`. The noise scale is not in the bound.
+similarity of at most `s`, and the targets of `S'` have a similarity of at least `s`. If the laws of the release satisfy
+`P_S(A) ≤ e^ε P_S'(A) + δ` for each event `A`, then `δ ≥ (1/(n+1)) (n/((n+1) e^ε))^n`. The noise scale is not in the bound.
 `S` is a part of `S'`, so the targets of `S` have exactly the similarity `s`. -/
 theorem oneScoreBound_le_of_indist {σ : ℝ≥0} (hσ : 0 < σ) {sim : X → T → ℝ} {n : ℕ} (hn : 1 ≤ n) {S S' : Finset T}
     (hS : AddTarget n S S') {x : X} {s : ℝ} (h1 : ∀ t ∈ S, sim x t ≤ s) (h2 : ∀ t ∈ S', s ≤ sim x t) {ε δ : ℝ} (hε : 0 ≤ ε)
@@ -505,7 +520,7 @@ theorem smallCount_chebyshev (ν : X → Measure ℝ) [∀ x, IsProbabilityMeasu
     _ = _ := by ring
 
 /-- **The Chebyshev step, a gap for each image.** For each pool image, the probability of a small score for
-`S` is larger than the probability for `S'` by at least `g > 0`. If the release is `(ε, δ)`-close for the direction from `S'` to `S`, then `δ ≥ 1 - (1 + e^ε)/(m g²)`. -/
+`S` is larger than the probability for `S'` by at least `g > 0`. If `P_S(A) ≤ e^ε P_S'(A) + δ` for each event `A`, then `δ ≥ 1 - (1 + e^ε)/(m g²)`. -/
 theorem pool_gap_sub [Nonempty X] {σ : ℝ≥0} (sim : X → T → ℝ) (S S' : Finset T) (θ : X → ℝ) {g : ℝ} (hg0 : 0 < g)
     (h1 : ∀ x, g ≤ (oneScore σ (sim x) S).real (Iic (θ x)) - (oneScore σ (sim x) S').real (Iic (θ x))) {ε δ : ℝ} (hδ : 0 ≤ δ)
     (h : Indist (Curve.approx ε (ENNReal.ofReal δ)) (freshScores σ sim S') (freshScores σ sim S)) :
@@ -588,8 +603,8 @@ theorem poolBound_le {m n : ℕ} (hm : 0 < m) (hn : 1 ≤ n) (ε : ℝ) :
     _ ≤ _ := by linarith
 
 /-- **The pool, two given target sets.** `S` has `n ≥ 1` targets and `S'` has one more. For each pool image `x`, the targets of `S` have a
-similarity of at most `s x`, and the targets of `S'` have a similarity of at least `s x`. If the release of the `m` scores is `(ε, δ)`-close for
-the direction from `S'` to `S`, then `δ ≥ 1 - (1 + e^ε) e² (n+1)²/m`. The noise scale is not in the bound. `S` is a part of `S'`, so the targets
+similarity of at most `s x`, and the targets of `S'` have a similarity of at least `s x`. If the laws of the `m` scores satisfy
+`P_S(A) ≤ e^ε P_S'(A) + δ` for each event `A`, then `δ ≥ 1 - (1 + e^ε) e² (n+1)²/m`. The noise scale is not in the bound. `S` is a part of `S'`, so the targets
 of `S` have exactly the similarity `s x`. -/
 theorem poolBound_le_of_indist [Nonempty X] {σ : ℝ≥0} (hσ : 0 < σ) {sim : X → T → ℝ} {n : ℕ} (hn : 1 ≤ n)
     {S S' : Finset T} (hS : AddTarget n S S') {s : X → ℝ} (h1 : ∀ x, ∀ t ∈ S, sim x t ≤ s x)
@@ -610,7 +625,7 @@ theorem poolBound_le_of_indist [Nonempty X] {σ : ℝ≥0} (hσ : 0 < σ) {sim :
 /-! ### Each pair of target sets -/
 
 /-- **Each target set and each added target.** `S` is any set of `n ≥ 1` targets and `S'` has any additional target. For all possible targets (not only those of `S'`), two similarities to the
-same pool image differ by at most `w`. If the release of the `m` scores is `(ε, δ)`-close for the direction from `S'` to `S`, then for each real `u`,
+same pool image differ by at most `w`. If the laws of the `m` scores satisfy `P_S(A) ≤ e^ε P_S'(A) + δ` for each event `A`, then for each real `u`,
 `δ ≥ 1 - (1 + e^ε)/(m g²)` with `g = Φ(u)^n (1 - Φ(u + w/σ))`. This bound depends on the noise scale. -/
 theorem allTargets_le_of_indist [Nonempty X] {σ : ℝ≥0} (hσ : 0 < σ) {sim : X → T → ℝ} {w : ℝ}
     (hw : ∀ x t t', sim x t - sim x t' ≤ w) {n : ℕ} (hn : 1 ≤ n) {S S' : Finset T} (hS : AddTarget n S S') (u : ℝ)
@@ -961,7 +976,7 @@ private theorem mgf_logScoreSum_le {σ : ℝ≥0} {sim : X → T → ℝ} {S : F
     exact (h x).2
 
 /-- **The Chernoff step.** `S` has `n ≥ 1` targets with similarities of at most `s x + σ κ`, and `S'` has one more target and similarities of at least
-`s x`. Take `n/(n+1) < a < 1`, `b = (n+1) a/n` and `r = n (1/a - 1)`. If the release is `(ε, δ)`-close for the direction from `S'` to `S`, then
+`s x`. Take `n/(n+1) < a < 1`, `b = (n+1) a/n` and `r = n (1/a - 1)`. If `P_S(A) ≤ e^ε P_S'(A) + δ` for each event `A`, then
 `δ ≥ 1 - ((a + κ^r) e^(1-a))^m - e^ε (b e^(1-b))^m`. For `κ = 0` this is `chernoffBound`. -/
 theorem chernoff_gap {σ : ℝ≥0} (hσ : 0 < σ) {sim : X → T → ℝ} {n : ℕ} (hn : 1 ≤ n) {S S' : Finset T} (hS : AddTarget n S S')
     {s : X → ℝ} {κ : ℝ} (hκ : 0 ≤ κ) (h1 : ∀ x, ∀ t ∈ S, sim x t ≤ s x + σ * κ) (h2 : ∀ x, ∀ t ∈ S', s x ≤ sim x t) {a : ℝ}
@@ -1031,8 +1046,8 @@ theorem chernoff_gap {σ : ℝ≥0} (hσ : 0 < σ) {sim : X → T → ℝ} {n : 
   linarith
 
 /-- **The Chernoff bound, two given target sets.** All targets of `S` have the similarity `s x` to the pool image `x`, and the added target has a
-similarity of at least `s x`. Copies of one image are an example. For each `a` with `n/(n+1) < a < 1`: if the release of the `m` scores is
-`(ε, δ)`-close for the direction from `S'` to `S`, then `δ ≥ 1 - (a e^(1-a))^m - e^ε (b e^(1-b))^m` with `b = (n+1) a/n`. -/
+similarity of at least `s x`. Different records with the same embedding are an example. For each `a` with `n/(n+1) < a < 1`: if the laws of the
+`m` scores satisfy `P_S(A) ≤ e^ε P_S'(A) + δ` for each event `A`, then `δ ≥ 1 - (a e^(1-a))^m - e^ε (b e^(1-b))^m` with `b = (n+1) a/n`. -/
 theorem chernoffBound_le_of_indist {σ : ℝ≥0} (hσ : 0 < σ) {sim : X → T → ℝ} {n : ℕ} (hn : 1 ≤ n) {S S' : Finset T}
     (hS : AddTarget n S S') {s : X → ℝ} (h1 : ∀ x, ∀ t ∈ S, sim x t = s x) (h2 : ∀ x, ∀ t ∈ S', s x ≤ sim x t) {a : ℝ}
     (ha0 : (n : ℝ) / (n + 1) < a) (ha1 : a < 1) {ε δ : ℝ} (hδ : 0 ≤ δ)
@@ -1226,8 +1241,8 @@ theorem argmax_prob {ι : Type*} [Fintype ι] (μ : Measure ℝ) [IsProbabilityM
   linarith
 
 /-- **Shared noise, one more target.** The pool contains `x` and `x'`. The `n ≥ 1` targets of `S` have the same difference `d` of the similarities
-to `x` and `x'`. The target `b` has a different difference, and it is at least as similar to `x` and to `x'` as the targets of `S`. If the release
-is `(ε, δ)`-close for the direction from `S` to `S + b`, then `δ ≥ 1/(n+1)`, for each `ε` and each `σ`. -/
+to `x` and `x'`. The target `b` has a different difference, and it is at least as similar to `x` and to `x'` as the targets of `S`. Let `S'` be
+`S` with `b`. If `P_S'(A) ≤ e^ε P_S(A) + δ` for each event `A`, then `δ ≥ 1/(n+1)`, for each `ε` and each `σ`. -/
 theorem shared_delta_lower {σ : ℝ≥0} {sim : X → T → ℝ} {n : ℕ} (hn : 1 ≤ n) {S : Finset T} (hS : S.card = n) {b : T}
     (hb : b ∉ S) {x x' : X} {d : ℝ} (hd : ∀ t ∈ S, sim x t - sim x' t = d) (hbd : sim x b - sim x' b ≠ d)
     (h1 : ∀ t ∈ S, sim x t ≤ sim x b) (h2 : ∀ t ∈ S, sim x' t ≤ sim x' b) {ε δ : ℝ} (hδ : 0 ≤ δ)
@@ -1257,7 +1272,7 @@ theorem shared_delta_lower {σ : ℝ≥0} {sim : X → T → ℝ} {n : ℕ} (hn 
   rw [e0] at hg
   linarith
 
-/-- **Shared noise, one target is replaced.** The pool contains `x` and `x'`, and the targets `a` and `b` have different differences of the
+/-- **Shared noise, the only target is replaced.** The pool contains `x` and `x'`, and the targets `a` and `b` have different differences of the
 similarities to `x` and `x'`. If the release is `(ε, δ)`-DP for sets with one target, then `δ ≥ 1`, for each `ε` and each `σ`. -/
 theorem shared_replace_one {σ : ℝ≥0} {sim : X → T → ℝ} {x x' : X} {a b : T}
     (hab : sim x a - sim x' a ≠ sim x b - sim x' b) {ε δ : ℝ} (hδ : 0 ≤ δ)
@@ -1365,7 +1380,7 @@ theorem not_dp_cosine_thousand_printed [Infinite T] (pool : Fin 12800000 → E) 
     (h.mono (Curve.approx_mono le_rfl (ENNReal.ofReal_le_ofReal (by norm_num))))
 
 /-- **Two given sets with `1000` and `1001` targets.** All old targets have the similarity `s x` to the pool image `x`, and the added target has a
-similarity of at least `s x`. Copies of one image are an example. There is no assumption about the set of possible targets. For each `σ > 0`, the
+similarity of at least `s x`. Different records with the same embedding are an example. There is no assumption about the set of possible targets. For each `σ > 0`, the
 two laws of the scores are not `(2, 1/10)`-close and not `(1, 3/10)`-close. -/
 theorem not_indist_thousand {sim : Fin 12800000 → T → ℝ} {σ : ℝ≥0} (hσ : 0 < σ) {S S' : Finset T} (hS : AddTarget 1000 S S')
     {s : Fin 12800000 → ℝ} (h1 : ∀ x, ∀ t ∈ S, sim x t = s x) (h2 : ∀ x, ∀ t ∈ S', s x ≤ sim x t) :

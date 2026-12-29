@@ -7,12 +7,14 @@ import DPLean.Sampling.MergedLocalModels
 
 `N` hospitals start at the same public point. Each of them runs `T` private local steps with per-record clipping and its own Gaussian noise.
 Only the sum (or the average) of the `N` final models is released. `DPLean.Sampling.MergedLocalModels` gives the least valid GDP parameter
-`√((T - 1) + 1/N)/σ` for arbitrary losses, and an example with convex losses that needs at least `T/(σ √(T + N - 1))`. This file proves that
-`T/(σ √(T + N - 1))` is the least valid parameter if **the clipped step is nonexpansive**: `x ↦ x - ∑_g clip₁ (g_t(x))` does not increase a
-distance.
+`√((T - 1) + 1/N)/σ` for arbitrary measurable gradient fields, and an example with convex losses that needs at least `T/(σ √(T + N - 1))`.
+This file proves that `T/(σ √(T + N - 1))` is the least parameter that is valid for all adjacent pairs for which **the clipped step of the
+changed hospital is nonexpansive**: `x ↦ x - ∑_g clip₁ (g_t(x))` does not increase a distance.
 
 **Warning.** The hypothesis is not "convex losses and a small step size". A convex smooth loss in dimension 2 can have an expansive clipped
-step, for each positive step size (`warn_expansive_all_steps`). So do not use `T/(σ √(T + N - 1))` for a general convex loss.
+step, for each positive step size (`warn_expansive_all_steps`; the general fact is known, see "Earlier work"). So do not use
+`T/(σ √(T + N - 1))` for a general convex loss. `warn_expansive_all_steps` is about the step, not about privacy: a numerical example for the
+privacy parameter is in "Limits".
 
 ## The setting
 
@@ -36,15 +38,16 @@ added or removed. The observer sees only the sum after `T` steps.
   nonexpansive steps of all hospitals for both data sets.
 * `mergedSum_patient_gdp` (`N ≥ 1`, `T ≥ 1`): if one record is added or removed in each of at most `h` hospitals, and for one of the two data
   sets all these hospitals have nonexpansive steps, the parameter `hT/(σ √(h(T - 1) + N))` is valid. This is only an upper bound here.
-* `stepNonexpansive_scalarLink` (any `T`): the step is nonexpansive if each record has a gradient `ψ(⟪a, x⟫) • a` with `ψ` monotone and
-  `k`-Lipschitz, and the sum of the constants `k ‖a‖²` is at most `2`. The function `ψ` and the vector `a` can depend on the step. The clipped
-  gradient has the same form (`clip_scalarLink`).
+* `stepNonexpansive_scalarLink` (any `T`): the steps are nonexpansive if each record `g` has in each step a gradient `ψ(⟪a, x⟫) • a` with `ψ`
+  monotone and `k`-Lipschitz and `k ‖a‖² ≤ b g`, and `∑_g b g ≤ 2`. The function `ψ`, the vector `a` and the constant `k` can depend on the
+  step. The bound `b g` is the same for all steps. The clipped gradient has the same form (`clip_scalarLink`).
 * `clipStep_lipschitz` (**Lemma C**, one record, one step, any real inner product space): if
   `‖g x - g y‖² ≤ β ⟪x - y, g x - g y⟫` with `0 ≤ β < 4`, then `x ↦ x - clip_C (g x)` is `2/√(4 - β)`-Lipschitz, for each `C ≥ 0`.
   `gradSum_step_lipschitz` is the version for a finite set of records with constants of total at most `β < 4` (one step).
 * `mergedSum_two_steps_gdp` (`T = 2`, one changed record): for `L`-Lipschitz steps with `0 ≤ L ≤ N`, the parameter `(L + 1)/(σ √(L² + N))` is
   valid. `mergedSum_two_steps_cocoercive`: this holds with `L = 2/√(4 - β)` for cocoercive records of total constant at most `β ≤ 3`, `N ≥ 2`.
-  Both are upper bounds.
+  Both are upper bounds. In dimension `d ≥ 1` only `L ≥ 1` can occur: the clipped sum of finitely many records is bounded, so the step
+  cannot be a strict contraction (a written argument, not in Lean).
 * `warn_step_expansive`, `warn_inner`, `warnRec_not_stepNonexpansive` (one record, dimension 2, clip norm `1`): the loss
   `f(x₁, x₂) = ¼ (x₁ + x₂)² + x₁` is convex (`warnRec_convex`) and its gradient is cocoercive with `β = 1` (`warnGrad_cocoercive`). The clipped
   step of size `1` maps `(0, 0)` and `(6, 0)`, with the squared distance `36`, to points with the squared distance `194/5`. The clipped gradient
@@ -73,7 +76,8 @@ hypothesis gives `‖q - (β/2) z‖ ≤ (β/2) ‖z‖` for `z = x - y`. So `β
 
 | Choice | Meaning |
 |---|---|
-| Clipping norm `1`, step size `1` | a choice of the units; "total smoothness" means the step size times the sum of the smoothness constants |
+| Clipping norm `1`, step size `1` | a choice of the units |
+| Total smoothness | `B = ∑_g L_g`, where `L_g` is a Lipschitz constant of the gradient of record `g` before the clipping. `B` does not contain the step size `η`. For a step size `η` the theorems use `β = η B`; in this file `η = 1` |
 | Full batch | no sampling of records |
 | Add or remove one record | the clipped sums differ by at most `1`. For a replacement the difference is at most `2` (not in Lean) |
 | Hypothesis on the step maps | only for the changed hospital, for the data with or without the changed record |
@@ -83,41 +87,57 @@ hypothesis gives `‖q - (β/2) z‖ ≤ (β/2) ‖z‖` for `z = x - y`. So `β
 ## For a practitioner
 
 * Several local steps before a merge: do not divide the noise cost of all steps by `N` (`printedParam_fails`).
-* `T/(σ √(T + N - 1))` can be used for losses of the form `ℓ(⟪a, x⟫)` with `ℓ` convex and smooth, a full batch, and step size times total
-  smoothness of at most `2`. Examples (not in Lean): the head of a binary logistic regression or of a linear regression. Weight decay outside the
-  clipping also keeps the step nonexpansive under a joint condition on the step size, but the merged theorems of this file do not contain such
-  a step (both not in Lean). Weight decay or a linear term inside the
-  clipping is not covered.
-* For other convex smooth losses do not use this value. If the step size times the total smoothness is at most `β < 4`,
+* `T/(σ √(T + N - 1))` can be used for losses of the form `ℓ(⟪a, x⟫)` with `ℓ` convex and smooth, a full batch, and `η B ≤ 2` (step size `η`,
+  total smoothness `B`). Examples (not in Lean): the head of a binary logistic regression or of a linear regression, with fixed features.
+* Weight decay or another term inside the clipping changes the gradient field, so the scalar-link condition or the nonexpansive condition must
+  be checked again. Weight decay `λ` outside the clipping gives another step map. For scalar links this map is nonexpansive if `η (B + λ) ≤ 2`,
+  but the merged theorems of this file do not contain such a step (not in Lean).
+* For other convex smooth losses do not use this value. If `η B ≤ β < 4`,
   `mergedSum_certificate` with the constant `2/√(4 - β)` of `gradSum_step_lipschitz` gives a valid parameter. Without such a bound use
   `√((T - 1) + 1/N)/σ` (`mergedSum_gdp`).
 
 ## Limits
 
-* The value `T/(σ √(T + N - 1))` is attained for `N = 1` or `T = 1`. For `N, T ≥ 2` it is a least upper bound: the example reaches it only in a
-  limit (`r → ∞`), and no pair of finite data sets reaches it. (Attainment and non-attainment are written arguments, not in Lean.)
-* Numerical, not in Lean: for a softmax head with three classes, a feature vector of norm `1` and clip norm `1`, a search finds clipped steps that
-  expand a distance: by the factor `1.0166` for the step size `2`, `1.0073` for `1`, and `1.0007` for `0.1`. So this model is not covered by the
-  nonexpansive case, and a smaller step size does not repair this.
-* Numerical, not in Lean: for dimension at least `2` the constant `2/√(4 - β)` of Lemma C is sharp for `0 < β ≤ 3`. For `3 < β < 4` it is only
-  an upper bound: the largest factor that a search finds is `β - 1`.
-* Numerical, not in Lean: real clipped convex data can exceed the value. For `N = 10`, `T = 2`, `σ = 1`, dimension 2, 600 convex quadratic records in
-  the changed hospital and total smoothness `1.05`, a simulation gives a total variation distance `δ(0)` of at least `0.2488` (standard error
-  below `0.0005`). The value of `T/(σ √(T + N - 1))` is `0.2370`.
+* The value `T/(σ √(T + N - 1))` is attained for `N = 1` or `T = 1`, by one added record with a constant gradient of norm `1`. For `N, T ≥ 2` the
+  theorems give examples that approach it (`r → ∞`). That no pair of finite data sets reaches it needs an additional argument: strictness at each
+  test level between `0` and `1`, and in the limits at the two ends. (Attainment and non-attainment are written arguments, not in Lean.)
+* For a softmax head with three classes, a feature vector of norm `1` and clip norm `1`, a numerical search (not in Lean) finds clipped steps that
+  expand a distance: by the factor `1.0166` for the step size `2`, `1.0073` for `1`, and `1.0007` for `0.1`. A smaller step size does not repair
+  this: for the class probabilities `(1/10, 3/4, 3/20)` and the first class as the label, the derivative of the clipped gradient has a negative
+  quadratic form in the direction `(-3, 2, 1)` of the logits (an exact calculation, not in Lean). So this model is not in the nonexpansive case.
+* For clip norm `C > 0`, one record and dimension at least `2`, the constant `2/√(4 - β)` of Lemma C is sharp for `0 < β ≤ 3`. For `3 < β < 4` it is
+  only an upper bound, and the sharp constant is `β - 1`: the field `g x = β x` reaches it near `0`. (A written argument, checked numerically,
+  not in Lean.)
+* Numerical, not in Lean: clipped convex data can exceed the value. Take `N = 10`, `T = 2`, `σ = 1`, dimension 2, `c = 7/4000`, `R = 1.01`. For
+  `s = ±1` let `u_s = (1/2, s √3/2)` and `n_s = (√3/2, s/2)`. The changed hospital has 150 copies of each of the four losses
+  `(c/2) ⟪u_s, x⟫² ± R ⟪n_s, x⟫`, so its total smoothness is `600 c = 1.05`. The added record has the loss `-x₁`. Each other hospital has 8 reset
+  records with the loss `‖x‖²/16`. The probability that the first coordinate of the released sum is above `1.06498` differs by `0.2489` between
+  the two data sets. So the total variation distance `δ(0)` is at least `0.2488`. The parameter `T/(σ √(T + N - 1)) = 2/√11 ≈ 0.6030` permits
+  only `δ(0) ≈ 0.2370`.
 * Not in Lean: a lower bound for `mergedSum_patient_gdp` and for the Lipschitz bounds, a closed form for Lipschitz steps with `T ≥ 3`, different
   noise levels or step sizes of the hospitals, Poisson sampling, the composition over several rounds.
 
 ## Earlier work
 
-* The method is KNOWN: privacy amplification by iteration, Feldman, Mironov, Talwar and Thakurta, arXiv 1808.06651, Theorem 22 (Rényi form, the noise
-  can differ by step); shifted interpolation, arXiv 2403.00278, Lemma 3.2 and Theorem C.3 (GDP form, one noise level and one Lipschitz
+* The method is KNOWN: privacy amplification by iteration, Feldman, Mironov, Talwar and Thakurta, arXiv 1808.06651v2, Theorem 22 (Rényi form, the noise
+  can differ by step); shifted interpolation, arXiv 2403.00278v2, Lemma 3.2 and Theorem C.3 (GDP form, one noise level and one Lipschitz
   constant for all steps, both chains Lipschitz). Theorem 22 is for contractive maps. `chainLaw_gdp` is this method with a different noise and a
   different Lipschitz constant in each step, a Lipschitz condition for one chain only, and a clipped shift.
 * The upper bound for merged models FOLLOWS EASILY from this method. The value `T/(σ √(T + N - 1))` for merged hospitals: NOT FOUND in the sources that
   were searched.
-* The constant `2/√(4 - β)` of a clipped convex step: NOT FOUND. The closest source is arXiv 2407.05237, Proposition 2.1, with another constant.
-* The example `warnLoss`: NOT FOUND. A related fact is KNOWN: arXiv 2006.06783, Theorem 5.3, the clipped gradient field of a softmax model is not
-  the gradient of a function. The same paper (Lemma 5.1) treats the clipped gradient of a scalar link as the gradient of a Huber type loss.
+* The constant `2/√(4 - β)` of a clipped convex step (one record) FOLLOWS EASILY from a known result on the composition of two firmly nonexpansive
+  maps: Ryu, Hannah and Yin, arXiv 1902.09788v4, Fact 16. The two maps are `g/β` and the projection to the ball of radius `C/β`. We did not find
+  this constant stated for the clipping of gradients. Kong and Ribero, arXiv 2407.05237v3, Proposition 2.1(b), give a constant for private
+  gradient steps that is `√2` for convex losses, for small step sizes.
+* That the clipped step of convex smooth losses can be expansive for each positive step size is KNOWN: Boudou, Le Bars, Gupta and Bellet,
+  arXiv 2606.28123v1 (26 June 2026). Their Theorem 1 says that in dimension at least `2` only positively affine aggregation rules keep the
+  gradient field monotone for all convex losses. Theorem 3 and Corollary 7 are the versions for `L`-smooth losses and nonexpansive steps, and
+  Section 5 names gradient clipping. The proof (Theorem 1, Step 1) uses the loss `½ xᵀHx + ⟪v, x⟫` with `H = (u - v)(u - v)ᵀ/⟪u - v, δ⟫`. For
+  `u = (4, 3)`, `v = (1, 0)` and `δ = (6, 0)` this is `warnLoss`. So `warnLoss` is a special case of a known construction. This file adds only
+  the explicit rational numbers and the Lean proof.
+* Related: arXiv 2006.06783v2, Theorem 5.3. For softmax regression with at least three classes and a nonzero feature vector, the clipped gradient
+  field is not the gradient of a function (differentiable outside a closed null set) on a domain whose interior meets the region where the
+  clipping is active. Lemma 5.1 of the same paper treats the clipped gradient of a scalar link as the gradient of a convex loss with linear tails.
 
 The statements about the papers are not in Lean.
 -/
@@ -949,7 +969,7 @@ theorem mergedSum_nonexpansive_approx_iff [Nontrivial E] {N T : ℕ} (hN : 0 < N
 
 /-- **Two local steps with `L`-Lipschitz step maps.** `T = 2`, `0 ≤ L ≤ N`, `σ > 0`. One record of hospital `i₀` is added or removed. If the
 two step maps of hospital `i₀` are `L`-Lipschitz for one of the two data sets, the released sums are `(L + 1)/(σ √(L² + N))`-GDP close, in
-both orders. This is an upper bound. -/
+both orders. This is an upper bound. In dimension `d ≥ 1` only `L ≥ 1` can occur (not in Lean). -/
 theorem mergedSum_two_steps_gdp {N : ℕ} {σ : ℝ} (hσ : 0 < σ)
     {D D' : Fin N → Multiset (GradRecord E)} {i₀ : Fin N} {g : GradRecord E}
     (h : D' i₀ = g ::ₘ D i₀ ∨ D i₀ = g ::ₘ D' i₀) (h' : ∀ i, i ≠ i₀ → D' i = D i) {L : ℝ}
@@ -1073,7 +1093,7 @@ theorem clip_warnGrad_point : clip 1 (warnGrad warnPoint) = !₂[4 / 5, 3 / 5] :
   rw [h, clip, h1]
   ext i; fin_cases i <;> norm_num
 
-/-- **The clipped gradient of a convex smooth loss is not monotone**: `⟪clip ∇f(q) - clip ∇f(0), q - 0⟫ = -6/5` for `q = (6, 0)`. -/
+/-- **The clipped gradient of `warnLoss` is not monotone**: `⟪clip ∇f(q) - clip ∇f(0), q - 0⟫ = -6/5` for `q = (6, 0)`. -/
 theorem warn_inner : ⟪clip 1 (warnGrad warnPoint) - clip 1 (warnGrad 0), warnPoint - 0⟫ = -6 / 5 := by
   rw [clip_warnGrad_zero, clip_warnGrad_point]
   simp [warnPoint, PiLp.inner_apply, Fin.sum_univ_two]

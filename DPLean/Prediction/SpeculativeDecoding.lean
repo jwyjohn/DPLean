@@ -14,19 +14,25 @@ This is the step of Leviathan, Kalman and Matias, *Fast Inference from Transform
 and Algorithm 1), and of Chen et al., *Accelerating Large Language Model Decoding with Speculative Sampling* (arXiv 2302.01318v1,
 Algorithm 2 and Theorem 1; there `q` is the target law and `p` is the draft law).
 
-For neighbouring data sets the target laws are `p` and `p'`, with all ratios in `[e^(-ε₀), e^ε₀]` (`RatioAdj`). So the output token alone
-satisfies pure `ε₀`-DP. An observer can see more than the output token:
+For neighbouring data sets the target laws are `p` and `p'`, with `p x ≤ e^ε₀ p' x` and `p' x ≤ e^ε₀ p x` for each token `x` (`RatioAdj`;
+both probabilities can be `0`). So one output token alone satisfies pure `ε₀`-DP. An observer can see more than the output token:
 
 * **View A** (`bitView`): the output token and the accept bit.
 * **View B** (`draftView`): the output token, the accept bit, and also the rejected draft token.
 
-The size or the time of network packets can show the accept bit. A server that runs the draft model can see the rejected token. (These
-two sentences are about systems. They are not in Lean.)
+In some systems the size or the time of network packets gives information about the accept bits. A server that runs the draft model can see
+the rejected token. (These two sentences are about systems. They are not in Lean. Here the observer sees the stated outcomes exactly.)
 
-If only the text is released, the pure guarantee does not change: `ε₀` for one token (`tokenLaw_eq`), and `T ε₀` for `T` tokens (basic
-composition, not in this file). The loss in this file comes from the additional view. An observer of encrypted packets can see
-the accept bits without the text. (The length of the tokens can be one more side channel. It is not in this file.) For one token, the bit
-alone has the same worst-case value as view A (`isGreatest_acceptBit`).
+*Only the text is released.* For one token the text has the law `p` (`tokenLaw_eq`), so the pure guarantee `ε₀` does not change. For `T ≥ 2`
+tokens this file has no theorem about the text alone. If each target law depends only on the data and on the text before it, basic
+composition gives `T ε₀` (not in this file). But the adaptive model of this file also permits a target law that depends on an earlier accept
+bit. Then the text can show a hidden bit. Numerical (not in Lean), two symbols `0, 1` and `e^ε₀ = 2`: the first laws are `p = (2/3, 1/3)` and
+`p' = q = (1/3, 2/3)`. The second target law is the same for both data sets: all mass at `0` after an accepted draft, all mass at `1` after a
+rejected draft. Then the second token is `1` with probability `1/3` for `p` and with probability `0` for `p'`. So the text alone has no
+finite pure parameter.
+
+An observer of encrypted packets can get information about the accept bits without the text. (The length of the tokens can be one more side
+channel. It is not in this file.) For one token, the bit alone has the same worst-case value as view A (`isGreatest_acceptBit`).
 
 This file is about the algorithm above. It does not test a printed privacy inequality of a paper.
 
@@ -37,17 +43,17 @@ This file is about the algorithm above. It does not test a printed privacy inequ
 | Draft length | One draft token, then one test | A deployed sampler drafts a block. See the note below the table. |
 | Acceptance and replacement | `min(1, p / q)` and `(p - q)₊ / Z` | The rule of the two papers. For `Z = 0` a rejection has probability `0`. |
 | Draft model | Public: the same `q` for both data sets | Necessary. See the note below the table. |
-| Neighbouring data | All ratios of `p` and `p'` in `[e^(-ε₀), e^ε₀]` | The guarantee of the target model for one token, after each history. |
+| Neighbouring data | `p x ≤ e^ε₀ p' x` and `p' x ≤ e^ε₀ p x` for each `x` | The guarantee of the target model for one token, after each history. |
 | Zero probabilities | Permitted | Positive laws: `exists_bitView_eq_pos`, and `isLUB_draftView_pos` for `ε ≥ ε₀`. |
 | `T` tokens | `T` is fixed. After each history there is a new pair and a new `q` | The history contains all that the observer sees. |
 | Arithmetic | Real numbers | No rounding and no pseudorandom generator. |
 
 *Blocks.* A deployed sampler drafts a block of tokens, and it returns one additional token from `p` if it accepts the complete block. Blocks
-are not in Lean. `isGreatest_draftView_adaptive_plain` permits steps without a draft, but it does not fix their positions.
+are not in Lean. `isGreatest_draftView_adaptive_plain` permits steps without a draft, but it does not require them.
 
-*Private draft.* The results do not apply if the draft model uses the private data. This includes a draft model that reads the same private
-prompt or the same private retrieved text as the target model. Then the accept bit alone can reveal the data completely, also for `p = p'`
-(`private_draft_reveals`).
+*Private draft.* The bounds for views A and B assume the same draft law `q` for both data sets. A draft model that reads the same private
+prompt or the same private retrieved text as the target model can violate this. Then the accept bit alone can reveal the data completely,
+also for `p = p'` (`private_draft_reveals`). The law of one output token is still `p` (`tokenLaw_eq` holds for each draft law).
 
 ## The results
 
@@ -57,8 +63,9 @@ prompt or the same private retrieved text as the target model. Then the accept b
 * `bitView_true`, `bitView_false`: view A has the masses `min(p, q)` (accepted) and `(p - q)₊` (rejected).
 * `draftView_inl`, `draftView_inr`: view B has the masses `min(p, q)(x)` and `(q - p)₊(x) (p - q)₊(y) / Z`.
 
-The exact values of view A and of the repair need at least two tokens in the vocabulary. The exact values of view B need at least four
-tokens, and three for `ε = 0`. The upper bounds hold for each finite vocabulary.
+Two tokens in the vocabulary are sufficient for the exact values of view A and for the exact view A parameter of the repair. Four tokens are
+sufficient for the complete curve of view B. Three tokens are sufficient for `0 ≤ ε ≤ ε*` (`exists_draftView_ge_three` with
+`draftView_le_max`; `ε*` is defined below). The upper bounds hold for each finite vocabulary.
 
 *View A.*
 
@@ -84,7 +91,8 @@ tokens, and three for `ε = 0`. The upper bounds hold for each finite vocabulary
 *View B, `T` adaptive tokens.*
 
 * `isGreatest_draftView_adaptive`: for each `ε ≥ T ε₀` the largest value is `1 - (1 - V)^T`.
-* `isGreatest_draftView_adaptive_plain`: the same value if some tokens come from `p` directly, without a draft.
+* `isGreatest_draftView_adaptive_plain`: the same value if each step can be a tested draft or a plain token from `p`, by free choice. The
+  proof of the lower bound tests a draft at every step. If some steps must be plain, this value is only an upper bound.
 
 *A repair.* Accept the draft with probability `β min(1, p / q)`, `0 ≤ β < 1`, and draw the replacement from
 `(p - β min(p, q)) / (1 - β ∑ min(p, q))`.
@@ -94,8 +102,8 @@ tokens, and three for `ε = 0`. The upper bounds hold for each finite vocabulary
   `log ((e^ε₀ - β) / (1 - β))`.
 * `repairDraftView_le`: view B also satisfies pure DP. A sufficient parameter is `log ((e^ε₀ - β)³ / (e^(2 ε₀) (1 - β)³))`.
 * `dampedDraftView_not_pure`: the rule that accepts with probability `min(1, β p / q)` is different. If the rejected draft token is
-  visible, it has no finite pure parameter, for each `ε₀ > 0` and `0 < β < 1`. For view A it has the same pure bound as the repair
-  (`damped_bitView_le`), and it accepts at least as often (`repair_accept_le_damped`). So the repair is for view B.
+  visible, it has no finite pure parameter for all admissible laws, for at least two tokens, `ε₀ > 0` and `0 < β < 1`. For view A it has the
+  same pure bound as the repair (`damped_bitView_le`), and it accepts at least as often (`repair_accept_le_damped`). So the repair is for view B.
 
 *Numbers (numerical, rounded).*
 
@@ -114,10 +122,12 @@ For `ε₀ = 1` view B has the values `0.5975` at `ε = 0.3` and `0.5318` at `ε
 *View A.* Each token has an accepted term and a rejected term. A case distinction on the order of `p`, `p'` and `q` shows that their sum is
 at most `(p - p')₊`. The total variation distance of two neighbouring laws is at most `tanh (ε₀ / 2)` (`gap_le_tanh`).
 
-*View B, upper bound for `ε ≥ ε₀`.* The accepted runs do not contribute. Let `Z, Z'` be the two rejection probabilities, `E = e^ε₀`,
+*View B, upper bounds.* The proofs treat `Z = 0` and `Z' = 0` directly, where `Z, Z'` are the two rejection probabilities. Below, `Z, Z' > 0`.
+
+*View B, upper bound for `ε ≥ ε₀`.* The accepted runs do not contribute. Let `E = e^ε₀`,
 `c = E - 1`, `t = tanh (ε₀ / 2)` and `l = min(E Z / Z', E)`. Let `a = ∑ ((q - p)₊ - (q - p')₊)₊` and `b = ∑ ((p - q)₊ - l (p' - q)₊)₊`.
 (1) The divergence is at most `a + b - a b / Z`. (2) `a ≤ t`. (3) `b ≤ t`. (4) `a + b ≤ c (1 - Z)`. (5) The largest value of (1) under
-these conditions is at most `V`. With `r = √(1 - e^(-ε₀))` all numbers are rational in `r`, and the difference in step (5) is a
+these conditions is at most `V`. `E`, `t` and `V` are rational functions of `r = √(1 - e^(-ε₀))`, and the difference in step (5) is a
 nonnegative multiple of a square.
 
 *View B, upper bound for `0 ≤ ε < ε₀`.* Let `L = e^ε`, let `G` be the accepted part of the divergence, `g = c G / (E - L)`,
@@ -139,16 +149,26 @@ for `p` and the mass `0` for `p'` (`exists_draftView_ge`). The example for `W(ε
 ## Limits
 
 * The values are a worst case over all admissible laws. They are not a statement about one given pair of models or about typical text.
-* For `T ≥ 2` the theorem of this file assumes `ε ≥ T ε₀`. The weaker condition `ε ≥ ε₀` is not sufficient: for `T = 2` and `ε = ε₀ = 1`
-  the largest value is `0.7706` (rounded), and `1 - (1 - V)² = 0.7647`. Two later files have more. `DPLean.Prediction.SpeculativeAccount`:
+* For `T ≥ 2` tokens in view B the theorem of this file assumes `ε ≥ T ε₀`. The weaker condition `ε ≥ ε₀` is not sufficient: for `T = 2` and
+  `ε = ε₀ = 1` the largest value is about `0.7706`, and `1 - (1 - V)²` is about `0.7647` (numerical values of the formula of
+  `TwoPairs.isGreatest_two_tokens`). Three later files have more. `DPLean.Prediction.SpeculativeManyTokens`: the value `1 - (1 - V)^T` for `T ≥ 3` and
+  `ε ≥ (T-2) ε₀ + ε*`, and from a smaller level that is defined by recursion. `DPLean.Prediction.SpeculativeAccount`:
   the value `1 - (1 - V)^T` for each `ε ≥ T ε*`, and an upper bound for each `T` and each real `ε`. `DPLean.Prediction.SpeculativeTwoPairs`:
-  the exact value for `T = 2` and each `ε ≥ ε*`. Here `ε*` is the logarithm of the level at which `V` and `W` cross. **Open:** the exact
-  value for `T = 2` and `0 ≤ ε < ε*`, and for `T ≥ 3` and `0 ≤ ε < T ε*`.
-* For fewer than four tokens, `max(V, W(ε))` is an upper bound in view B. For two tokens view B is view A, because the output after a
-  rejection is always the other token. So the value is `tanh (ε₀ / 2)` for each `ε ≥ 0` (not in Lean). Numerical: for three tokens the largest
-  value is `max(tanh (ε₀ / 2), W(ε))`.
-* We do not claim that the pure parameter of view B of the repair is the smallest one.
-* A smaller `β` gives a smaller privacy parameter and a smaller acceptance probability. The file has no theorem about the speed.
+  the exact value for `T = 2` and each `ε ≥ ε*`. **Open:** the exact value for `T = 2` and `0 ≤ ε < ε*`, and the complete curve for `T ≥ 3`
+  and `0 ≤ ε < T ε*`.
+* For fewer than four tokens in the vocabulary, `max(V, W(ε))` is an upper bound in view B. Two hand arguments (not in Lean) give the exact
+  one-token values. For two tokens view B is view A, because the output after a rejection is always the other token. So the value is
+  `tanh (ε₀ / 2)` for each `ε ≥ 0`. For three tokens the value is `max(tanh (ε₀ / 2), W(ε))` for each `ε ≥ 0`. Reason: the rejected runs of one
+  target law have only one possible draft or only one possible output. So the rejected part of the divergence is at most `∑ (p - p')₊`. This
+  gives at most `tanh (ε₀ / 2)` at `ε = ε₀`. The value at `ε = 0` is at most `1 - e^(-ε₀)`, and the divergence is convex in `e^ε`.
+* `isLUB_draftView_pos` does not say whether positive laws attain `V`. For `ε ≥ ε₀ > 0` they do not (hand argument, not in Lean): equality
+  needs equality in step (4) at each token, and then the bound in step (1) is strict for positive laws.
+* The pure parameter of `repairDraftView_le` is sufficient. For `ε₀ > 0` and `0 < β < 1` it is not the smallest one (hand argument, not in Lean).
+  With `E = e^ε₀` and `t = tanh (ε₀ / 2)` the factor `(E - β)² / (E (1 - β)²) · (1 + β t / (1 - β))` is also sufficient, because the total
+  variation distances of `p` and `p'` from `q` differ by at most `t`. For at least four tokens it is the smallest factor. Numerical, for
+  `ε₀ = 0.1` and `β = 0.5`: the logarithm is `0.3306`, and the one of `repairDraftView_le` is `0.3727`.
+* A smaller `β` does not increase the stated privacy parameters or the acceptance probability `β (1 - Z)`. The parameters decrease strictly for
+  `ε₀ > 0`, and the acceptance probability for `Z < 1`. The file has no theorem about the speed.
 
 ## Earlier work
 
@@ -161,12 +181,18 @@ for `p` and the mass `0` for `p'` (`exists_draftView_ge`). The example for `W(ε
   and a private target law that is different from the draft law, the joint view of draft and answer has an infinite Rényi divergence from
   the reference (the run with the target law equal to the draft law), and an additive bound with total variation distances stays valid. This joint view is our view B, and the case `q = p'` of `bitView_eq_gap` is the same
   computation. The paper has no exact value for neighbouring laws.
-* The acceptance test `min(1, β p / q)` with its residual law is the rule of k-Seq for one draft with `ρ = 1 / β` (arXiv 2310.15141).
-  Algorithm 2 prints the range `1 ≤ ρ ≤ k` for `k` drafts, and Theorem 1 permits each `ρ ≥ ρ*`, with `ρ* = 1` for one draft. There it is
-  a tool for speed with several drafts. The lenience of arXiv 2211.17192, Appendix A.5, and the
-  typical acceptance of Medusa (arXiv 2401.10774) are different: they change the output law.
-* The exact values for neighbouring data sets and the repair: NOT FOUND in the sources that we examined (24 December 2026).
-* The composition step is known (arXiv 1311.0776v4, Theorem 3.3); see `DPLean.Selection.AdaptiveTruncation`.
+* The acceptance test `min(1, β p / q)` with its residual law, for `0 < β < 1` and laws `p, q` with a common token, is the rule of k-Seq for one
+  draft with `ρ = 1 / β` (arXiv 2310.15141v2, Algorithm 2 and formula (5)). Algorithm 2 prints the range `1 ≤ ρ ≤ k` for `k` drafts, and
+  Theorem 1 permits each `ρ ≥ ρ*`, with `ρ* = 1` for one draft. There it is a tool for speed with several drafts. The lenience of
+  arXiv 2211.17192v2, Appendix A.5, and the typical acceptance of Medusa (arXiv 2401.10774v3, Section 2.3.1) are different: they permit a
+  change of the output law.
+* The bound `gap_le_tanh` is KNOWN: it is the total variation bound of arXiv 1407.1338v3 (Theorem 6 and Corollary 11) for a channel with the
+  two rows `p, p'`, and binary randomized response attains it. So the one-token value of view A is PARTLY KNOWN: it follows easily from this
+  bound, `bitView_le_gap` and the case `q = p'` above.
+* The upper bound `1 - (1 - δ)^T` for `T` adaptive tokens follows easily from arXiv 1311.0776v4, Theorem 3.3 (with `i = 0`); see
+  `DPLean.Selection.AdaptiveTruncation`.
+* The curve of view B for neighbouring laws, and the privacy bounds of the repair: we did not find them in the sources that we examined
+  (29 December 2026).
 -/
 
 open Finset Filter Topology
@@ -974,7 +1000,7 @@ theorem bitView_eq_gap [DecidableEq Ω] {p p' : Ω → ℝ} (hp : IsFinLaw p) (h
 /-- The cost of a visible rejected draft token: `V = 2 tanh (ε₀ / 2) / (1 + √(1 - e^(-ε₀)))`. -/
 noncomputable def draftCost (ε₀ : ℝ) : ℝ := 2 * Real.tanh (ε₀ / 2) / (1 + √(1 - Real.exp (-ε₀)))
 
-/-- The parameter `r = √(1 - e^(-ε₀))` makes all numbers of the proof rational. -/
+/-- `e^ε₀`, `tanh (ε₀ / 2)` and `draftCost ε₀` are rational functions of `r = √(1 - e^(-ε₀))`. -/
 private theorem r_facts {ε₀ : ℝ} (hε₀ : 0 ≤ ε₀) : ∃ r : ℝ, 0 ≤ r ∧ r < 1 ∧ r = √(1 - Real.exp (-ε₀)) ∧
     Real.exp ε₀ = 1 / (1 - r ^ 2) ∧ Real.tanh (ε₀ / 2) = r ^ 2 / (2 - r ^ 2) ∧
     draftCost ε₀ = 2 * r ^ 2 / ((2 - r ^ 2) * (1 + r)) := by
@@ -1807,7 +1833,7 @@ private theorem ratioAdj_blur {ε₀ : ℝ} (hε₀ : 0 ≤ ε₀) {p p' : Ω �
   exact fun x => ⟨key _ _ (h x).1, key _ _ (h x).2⟩
 
 /-- **View B with full support.** If all laws must be positive, `draftCost ε₀` is still the least upper bound. (The four-token example has
-zeros. We do not say whether positive laws attain the value.) -/
+zeros. The theorem does not say whether positive laws attain the value; see "Limits" at the top of the file.) -/
 theorem isLUB_draftView_pos (hΩ : 4 ≤ Fintype.card Ω) {ε₀ ε : ℝ} (hε₀ : 0 ≤ ε₀) (hε : ε₀ ≤ ε) :
     IsLUB {x | ∃ p p' q : Ω → ℝ, IsFinLaw p ∧ IsFinLaw p' ∧ IsFinLaw q ∧ (∀ i, 0 < p i) ∧ (∀ i, 0 < p' i) ∧ (∀ i, 0 < q i) ∧
       RatioAdj ε₀ p p' ∧ x = finHockeyStick (Real.exp ε) (draftView p q) (draftView p' q)} (draftCost ε₀) := by
@@ -1960,8 +1986,9 @@ theorem isGreatest_draftView_adaptive [DecidableEq Ω] (hΩ : 4 ≤ Fintype.card
 def plainPairs (Ω : Type*) [Fintype Ω] (ε₀ : ℝ) : Set ((Ω ⊕ Ω × Ω → ℝ) × (Ω ⊕ Ω × Ω → ℝ)) :=
   {c | ∃ p p' : Ω → ℝ, IsFinLaw p ∧ IsFinLaw p' ∧ RatioAdj ε₀ p p' ∧ c = (Sum.elim p 0, Sum.elim p' 0)}
 
-/-- **View B with plain tokens.** After each history the next token is a tested draft token or a plain token from the target law. For each
-`ε ≥ T ε₀` the exact value for `T` tokens is still `1 - (1 - draftCost ε₀)^T`. -/
+/-- **View B with plain tokens.** After each history the next step can be a tested draft token or a plain token from the target law, by free
+choice. For each `ε ≥ T ε₀` the largest value for `T` tokens is still `1 - (1 - draftCost ε₀)^T`. The lower bound tests a draft at every
+step. -/
 theorem isGreatest_draftView_adaptive_plain [DecidableEq Ω] (hΩ : 4 ≤ Fintype.card Ω) {ε₀ ε : ℝ} (hε₀ : 0 ≤ ε₀) (T : ℕ)
     (hε : T * ε₀ ≤ ε) : IsGreatest (adaptiveValues (draftPairs Ω ε₀ ∪ plainPairs Ω ε₀) T ε) (1 - (1 - draftCost ε₀) ^ T) := by
   obtain ⟨c0, hc0, hA⟩ := exists_draftPair hΩ hε₀
@@ -2101,7 +2128,8 @@ private theorem factor_le (hβ1 : β < 1) (hβ : 0 ≤ β) {E : ℝ} (hE : 1 ≤
   rw [le_div_iff₀ (by linarith)]
   nlinarith [mul_nonneg hβ (sub_nonneg.2 hE)]
 
-/-- **View A of the repair is pure DP.** Each outcome has a likelihood ratio of at most `(e^ε₀ - β) / (1 - β)`. -/
+/-- **View A of the repair is pure DP.** The probability of each outcome for `p` is at most `(e^ε₀ - β) / (1 - β)` times its probability
+for `p'`. -/
 theorem repairBitView_le [DecidableEq Ω] {ε₀ : ℝ} (hε₀ : 0 ≤ ε₀) (hβ : 0 ≤ β) (hβ1 : β < 1) (hp : IsFinLaw p)
     (hp' : IsFinLaw p') (hq : IsFinLaw q) (h : RatioAdj ε₀ p p') (z : Ω × Bool) :
     repairBitView β p q z ≤ Real.exp (repairCost β ε₀) * repairBitView β p' q z := by
@@ -2147,8 +2175,9 @@ private theorem draft_factor_le {m m' b E : ℝ} (hβ : 0 ≤ β) (hβ1 : β < 1
   rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
   nlinarith [mul_nonneg (mul_nonneg hβ (sub_nonneg.2 hE)) (sub_nonneg.2 hm'), mul_le_mul_of_nonneg_left h (mul_nonneg hβ h1.le)]
 
-/-- **View B of the repair is also pure DP.** If the observer also sees the rejected draft token, each run has a likelihood ratio of at
-most `(e^ε₀ - β)³ / (e^(2 ε₀) (1 - β)³)`. We do not claim that this value is the smallest one. -/
+/-- **View B of the repair is also pure DP.** If the observer also sees the rejected draft token, the probability of each run for `p` is at
+most `(e^ε₀ - β)³ / (e^(2 ε₀) (1 - β)³)` times its probability for `p'`. This factor is sufficient. It is not the smallest one in general;
+see "Limits" at the top of the file. -/
 theorem repairDraftView_le {ε₀ : ℝ} (hε₀ : 0 ≤ ε₀) (hβ : 0 ≤ β) (hβ1 : β < 1) (hp : IsFinLaw p) (hp' : IsFinLaw p')
     (hq : IsFinLaw q) (h : RatioAdj ε₀ p p') (z : Ω ⊕ Ω × Ω) :
     repairDraftView β p q z ≤

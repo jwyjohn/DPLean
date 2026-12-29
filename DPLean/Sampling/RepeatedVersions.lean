@@ -5,12 +5,12 @@ import DPLean.Sampling.LocalStepsAggregation
 # Model versions on a growing cohort: which plans have a finite privacy budget for ever
 
 A hospital trains and publishes a model version again and again. The cohort grows. Version `j` makes `T_j` DP-SGD steps with a
-public sampling rate `q_j` and the same noise `σ`. One patient takes part from the version `1`. This file shows a dichotomy for the
-sum `Σ_j T_j q_j²`:
+public sampling rate `q_j` and the same noise `σ > 0`. One patient takes part from the version `1`. The observer sees all noisy sums of all
+versions. This file shows a dichotomy for the sum `Σ_j T_j q_j²`:
 
-* if the sum is finite, one bound on the curve `δ(ε)`, which goes to `0` for large `ε`, covers all versions, for all data with contributions
-  of `u₀` of norm at most `1`;
-* if the sum is infinite, no budget `(ε, δ)` with `δ < 1` covers all versions: there are example data for which the curve
+* if the sum is finite, one bound on the curve `δ(ε)`, which goes to `0` for large `ε`, covers each finite number of versions, for all data
+  with contributions of `u₀` of norm at most `1`;
+* if the sum is infinite, no budget `(ε, δ)` with `δ < 1` covers all numbers of versions: there are example data for which the curve
   `δ(ε)` goes to `1` for each real `ε`.
 
 ## The setting
@@ -23,7 +23,7 @@ sum `Σ_j T_j q_j²`:
 | Noise | `N(0, σ² I)` on the sum of each step, the same `σ > 0` for all steps |
 | Observer | sees all noisy sums of all versions (so also each published model that is a function of them) |
 | Contributions | adaptive: the contribution of a patient can depend on all earlier noisy sums and on the data of this patient, but not on the other patients or on the real cohort size. The contribution of `u₀` has norm at most `1` |
-| Growing cohort | the set of patients contains everyone who ever takes part. A patient who comes later has the contribution `0` in the earlier steps |
+| Growing cohort | for each finite number of versions, a finite set contains everyone who takes part up to then. A patient who comes later has the contribution `0` in the earlier steps. The bounds do not depend on the size of this set. An infinite set of patients is not in the file. The rates are a plan; no theorem says that they agree with the real cohort size |
 | Dimension | any finite dimension. The example data need one vector of norm `1`, so dimension at least `1` |
 
 The steps of all versions are written as one sequence. `versionRate T r` is the rate of each step, when version `j` has `T j` steps with
@@ -58,14 +58,15 @@ Only `u₀` has a norm bound in the upper bounds.
 
 ## A rule for a hospital
 
-Take a fixed `σ`, a fixed `B` and a planned linear growth of the cohort. A constant number of steps per version (a warm start from the last
-version) has a finite total cost. A constant number of epochs per version has no finite budget for ever in the worst case: for the example
+Take a fixed `σ > 0`, a fixed `B` and a planned linear growth of the cohort (`q_j = B/(j n₀)`, `0 < B ≤ n₀`). A constant number of steps per
+version has a finite total cost. (A version can start from the last version. The bound does not need this.) Without the growth this is not
+true: `q_j = 1/2` and `T_j = 1` give an infinite sum. With the linear growth, a constant number of epochs per version has no finite budget for ever in the worst case: for the example
 data and an observer of all noisy sums, `δ(ε)` goes to `1`. The growth matters. With constant epochs the sum is about `E₀ Σ_j q_j`, so a plan
 with `Σ_j q_j < ∞` (for example a cohort of `j² n₀` patients) has a finite sum, and `hockeyStick_versionRun_le` gives one bound for all
 versions. The unit is the patient, so the number of
 notes of a patient is not in the bounds: more notes of the same patients do not make the rate `q_j` smaller, but more patients in the plan
-do. The rates must come from a public plan. If they come from the real cohort size, the two neighbours have different rates and these
-theorems do not apply.
+do. The rates must come from a public plan. If they come from the real cohort size, the two neighbours can have different rates. These
+theorems need equal rates and equal step numbers for both neighbours.
 
 An example, numerical, not in Lean: `n₀ = 10000`, `B = 500`, `σ = 1`, `T = 1000`. The order-2 costs after 1, 10, 100 and 10000 versions
 are 4.287, 6.647, 7.013 and 7.056 with constant steps, and the closed form for ever is 7.056. These numbers are Rényi costs of order 2.
@@ -89,19 +90,24 @@ For the closed form, use only the points `x ≤ 0`. They have the probability `1
 
 * The lower bound is for the example data and for an observer of all noisy sums. The curve of a given training run can be much smaller,
   and an observer who sees only the published models can learn less.
-* The two bounds do not meet, and no theorem here says that one of them is sharp. The constants differ by a factor of at least `8`:
+* The two explicit bounds do not meet, and no theorem here says that one of them is sharp. The constants differ by a factor of at least `8`:
   `c(σ) ≤ (e^{1/σ²} - 1)/8`, because the denominator in `affinityConst` is at least `4` (not in Lean). Numerical, not in Lean:
-  `c(1) = 0.0908` and `e - 1 = 1.718`.
+  `c(1) ≈ 0.0908` and `e - 1 ≈ 1.718`.
+* The exact worst-case curve for a finite number of steps of a public plan is known in the library, for `ε ≥ 0` and an observer of all noisy
+  sums: it is the curve `removeCurve` of the scalar product pair (`dpsgd_one_direction` and `dpsgd_remove_reached` in
+  `DPLean.OneDirection.DPSGD`). The two bounds of this file are explicit estimates of this curve.
 * The noise is the same in all versions. A plan that increases `σ` from version to version is not in this file.
 
 ## Earlier work
 
 The tool for the infinite sum is the classical affinity argument for product measures (Kakutani, 1948, "On equivalence of infinite product
-measures"). The dichotomy is an application of it. Verdict: FOLLOWS EASILY from classical tools; for this use, NOT FOUND in our search. The
-following works are near. Finite budgets for endless training on growing data are known in other settings. arXiv 1909.01502 (Sage) counts the
+measures"). The dichotomy is an application of it. The upper bound uses the known second moment of a sampled Gaussian step
+(arXiv 1908.10530v1, Section 3.3) and the composition of dominating pairs (arXiv 2106.08567, Theorem 10). Verdict: FOLLOWS EASILY from
+these tools; for this use, NOT FOUND in our search. Finite budgets for endless training are PARTLY KNOWN: they exist in other settings. arXiv 1909.01502 (Sage) counts the
 budget for each data block: a block is retired when its budget is used, so it does not stay in all later versions. arXiv 2203.03594 releases a
 model at each time for ever with a constant `ε` for each data point, by output perturbation and a geometric sum of costs. arXiv 1803.06416 runs
-private analyses again on a growing database with decreasing budgets. We found no dichotomy in the sum `Σ_j T_j q_j²` and no lower bound for
+private analyses again on a growing database with decreasing budgets. arXiv 2207.12831v1 (Definition 3) asks for one fixed `ε` for all model
+releases on a growing sequence of tasks. We found no dichotomy in the sum `Σ_j T_j q_j²` and no lower bound for
 DP-SGD versions in these works.
 -/
 
@@ -112,14 +118,14 @@ namespace DPLean.RepeatedVersions
 
 /-! ### One step: the likelihood ratio -/
 
-/-- The likelihood ratio of `N(1, σ²)` against `N(0, σ²)`. -/
+/-- For `σ > 0`: the likelihood ratio of `N(1, σ²)` against `N(0, σ²)`. -/
 noncomputable def shiftRatio (σ : ℝ≥0) (x : ℝ) : ℝ := Real.exp ((x - 1 / 2) / (σ : ℝ) ^ 2)
 
-/-- The likelihood ratio of one sampled step with the rate `q`: `1 - q + q * shiftRatio σ x`. -/
+/-- For `σ > 0` and `q ∈ [0, 1]`: the likelihood ratio of one sampled step with the rate `q`, `1 - q + q * shiftRatio σ x`. -/
 noncomputable def rateRatio (σ : ℝ≥0) (q x : ℝ) : ℝ := 1 - q + q * shiftRatio σ x
 
 /-- The constant of the lower bound: `c(σ) = (1/2) E [f² / (1 + √(1 + max f 0))²]`, where `f` is the likelihood ratio of
-`N(1, σ²)` against `N(0, σ²)` minus `1`, and the mean is for `N(0, σ²)`. -/
+`N(1, σ²)` against `N(0, σ²)` minus `1`, and the mean is for `N(0, σ²)`. This meaning needs `σ > 0`. -/
 noncomputable def affinityConst (σ : ℝ≥0) : ℝ :=
   1 / 2 * ∫ x, (shiftRatio σ x - 1) ^ 2 / (1 + √(1 + max (shiftRatio σ x - 1) 0)) ^ 2 ∂(gaussianReal 0 (σ ^ 2))
 
@@ -302,7 +308,7 @@ private lemma lintegral_sqrt_rateRatio_le (hσ : σ ≠ 0) {q : ℝ} (h0 : 0 ≤
   refine ENNReal.ofReal_le_ofReal ((integral_sqrt_rateRatio_le hσ h0 h1).trans ?_)
   linarith [Real.add_one_le_exp (-(affinityConst σ * q ^ 2))]
 
-/-- Half of the mass of the centred noise is on the negative side. -/
+/-- The centred noise has the probability at least `1/2` for `x ≤ 0`. -/
 private lemma half_le_gaussianReal_Iic : (1 / 2 : ℝ) ≤ (gaussianReal 0 (σ ^ 2)).real (Iic 0) := by
   have h1 : (gaussianReal 0 (σ ^ 2)).real (Iic 0) = (gaussianReal 0 (σ ^ 2)).real (Ici 0) := by
     have h := gaussianReal_map_neg (μ := 0) (v := σ ^ 2)
@@ -827,7 +833,8 @@ private lemma linearRate_sq_mul (B n₀ : ℝ) (j : ℕ) :
   ring
 
 /-- **The order-2 cost of all versions together** (constant number `T` of steps per version, rates `B / (j n₀)`, `j ≥ 1`):
-`Σ_j T log(1 + q_j² (e^{1/σ²} - 1)) = T log(sinh(π x)/(π x))` with `x = growthParam σ B n₀`. -/
+`Σ_j T log(1 + q_j² (e^{1/σ²} - 1)) = T log(sinh(π x)/(π x))` with `x = growthParam σ B n₀`. The equality holds for all `B, n₀, σ > 0`. It is
+a cost of sampled steps only if `B ≤ n₀`, because then all rates are at most `1`. -/
 theorem hasSum_order_two_cost (hσ : σ ≠ 0) (T : ℕ) {B n₀ : ℝ} (hB : 0 < B) (hn : 0 < n₀) :
     HasSum (fun j => T * Real.log (∫ x, rateRatio σ (linearRate B n₀ j) x ^ 2 ∂(gaussianReal 0 (σ ^ 2))))
       (T * Real.log (Real.sinh (Real.pi * growthParam σ B n₀) / (Real.pi * growthParam σ B n₀))) := by

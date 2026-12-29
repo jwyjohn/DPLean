@@ -303,6 +303,9 @@ import DPLean.Sampling.RepeatedVersions
 import DPLean.Selection.GaussianAboveThreshold
 import DPLean.Selection.HiddenCandidates
 import DPLean.Selection.StoppingTimeOnly
+import DPLean.Selection.GaussianThresholdBinary
+import DPLean.Noise.LoadBalanceRelease
+import DPLean.Prediction.SpeculativeManyTokens
 
 /-!
 # DPLean

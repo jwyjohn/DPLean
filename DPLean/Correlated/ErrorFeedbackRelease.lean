@@ -8,19 +8,24 @@ import DPLean.OneDirection.RandomShift
 theorem gives a noise condition for private SGD with clipping and error feedback:
 `σ₁² ≥ 32 T G̃ log(1/δ)/(N² ε²)` with `G̃ = C₁² + 2 min {C², G'²}` and `G' = max {0, G + σ - C₁}` (the theorem refers to
 Theorem 3.6 for `G'`; the formula is in Appendix A), for `0 < C₁ ≤ C₂ ≤ C/B` and `B/N ≤ 1/5`. Here `G` bounds the average gradient, `σ` bounds the variation of the per-sample gradients, `N` is the number of
-records, `B` the batch size and `T` the number of steps. **The inequality as printed fails for these parameters**: `N = 42000`,
+records, `B` the batch size and `T` the number of steps. **The inequality as printed fails for these parameters and this reading** (batches of the
+fixed size `B`, one record replaced, all models released): `N = 42000`,
 `B = 1000`, `T = 420`, `ε = 8`, `δ = 8 · 10⁻⁶`, `C₁ = C₂ = 1`, `C = B C₂`, and the raw excess `h = 10` of one record. The values of `N`, `B`, `T`, `ε` and `δ` are those of the
-GPT-2 experiments of the paper, but the losses are a constructed worst case, and not a language model. The result depends on three points.
+GPT-2 experiments of the paper, but the losses and the step sizes are constructed, and not those of a language model. The result depends on three points.
 (1) *The observer* sees all models `x⁰, …, x^T`. The file says nothing about the release of the last model alone. (2) *The batches*
-are uniform sets of the fixed size `B`. (3) *The raw gradients* are larger than the clip threshold. Here they are at most `12 C₁`
+are uniform sets of the fixed size `B`, and one record is replaced. The proof in the paper uses a different reading: each record enters
+independently, and one record is added. This file has no theorem for that reading. (3) *The raw gradients* are larger than the clip threshold. Here they are at most `12 C₁`
 (`storeData_grad_mem`).
 
 What this file does not touch: the convergence theorem of the paper (Theorem 3.6). If all raw gradients have norm at most `C₁`,
-then the error state is `0` in all steps and the algorithm is clipped SGD without error feedback (`errorState_eq_zero`). The
-example of this file gives no violation for a raw excess `h ≤ 1/4` at these parameters (numerical: for `h = 1/4` the exact formula for
-the last step gives `δ(8) = 1.7 · 10⁻⁸`). This is a limit of the example, and not a guarantee. If the special record has the raw gradient
-`2 - h` in one data set and `2 + h` in the other (with a small change of the ordinary gradients), then the stored shift is `2 k h/B`, and the same formula gives `δ(8) = 0.012` for
-`h = 1/4` (numerical, not in Lean).
+then the error state is `0` in all steps and the algorithm is clipped SGD without error feedback (`errorState_eq_zero`). This is not a
+privacy guarantee: clipped SGD needs its own account for the sampling and the parameters (see the limits below). The
+example of this file gives no violation at these parameters for the values `h ≤ 1/4` that we computed (numerical, for the mixture of the last
+step against `N(0, σ₁²)`: `δ(8) = 1.7 · 10⁻⁸` for `h = 1/4`, and less for `h = 0.2`, `0.15`, `0.1` and `0.05`). This is a limit of the example, and not a
+guarantee. A two-sided variant does give a violation for `h = 1/4` (numerical, not in Lean). Put `d = h/999`. Before the last two steps the ordinary raw
+gradient is `2 + d`, and the special record has `2 - h` in one data set and `2 + h` in the other. In the last two steps all raw gradients are `1`. With
+`G = 2 + d + h/N` and `σ = h + d`, the observer of the last noisy update compares two mixtures over the hidden count `K ~ Bin(418, B/N)`, with means that
+differ from a common value by `(h - d) K/B` and `-(h + d) K/B`. This gives `δ(8) = 5.7 · 10⁻⁴`.
 
 ## The setting
 
@@ -44,24 +49,27 @@ start is `x⁰ = 1/2`. The step size is `1` in step `T - 3` and `1/(100 T)` in a
   transcripts, from the mixture `Σ_k P(K = k) N(min (k h/B, 1), σ₁²)` with `K ~ Bin(T - 1, B/N)`.
 * `gpt2_mixture_ge`: for the parameters above, `h = 10` and the printed noise, this mixture has `H₈ ≥ 11/100` from `N(0, σ₁²)`.
 * `gpt2_release_ge`, `gpt2_not_private`: the same bound for the released transcripts of Algorithm 2. So there is
-  no `δ' < 11/100` for which they are `(8, δ')`-close. The two data sets differ in one record, and the losses are fixed.
+  no `δ' < 11/100` for which they are `(8, δ')`-close. The bound is for one direction, (special, ordinary). The two data sets differ in one record, and the
+  losses are fixed.
 * `lossBounds_storeData`: the example satisfies the hypotheses with `G = 2 + h/N` and `σ = h`. The gradients are also Lipschitz
   continuous and the losses are bounded below.
-* `not_printedGuarantee`: the printed statement (`PrintedGuarantee 32`) is false.
-* `eventually_hockeyStick_ge`, `eventually_not_private`, `not_printedGuarantee_const`: **no absolute constant in the place of `32`
-  repairs the condition.** For each constant `c > 0`, each `ε > 0` and each `δ ∈ (0, 1)`, take `B = T`, `N = 5 T` and `h = 1`. Then the
+* `not_printedGuarantee`: `PrintedGuarantee 32` is false. This is the printed statement in dimension one, in the reading of this file.
+* `eventually_hockeyStick_ge`, `eventually_not_private`, `not_printedGuarantee_const`: **in this reading, no absolute constant in the place of
+  `32` repairs the condition.** For each constant `c > 0`, each `ε > 0` and each `δ ∈ (0, 1)`, take `B = T`, `N = 5 T` and `h = 1`. Then the
   divergence of the transcripts is above each `r < 1` for all large `T`. Here `ε` is fixed, so the reason is not a large `ε`.
-* `visiblePart_storeData_sub_le`, `norm_visiblePart_sub_le_two`: the control. From the same state, one step has a shift of at most `1/B` in
+* `visiblePart_storeData_sub_le`, `norm_visiblePart_sub_le_two`: the control. From the same model, the same error state and the same batch, one step has a shift of at most `1/B` in
   the example, and at most `2 C₁/B` in general.
 
-Numerical values (not in Lean) at the parameters above, with the printed noise for each `h`, from the exact formula of the last step:
-`δ(8) = 2.6 · 10⁻³` for `h = 1/2`, `0.109` for `h = 1` (raw gradients at most `3 C₁`), and `0.685` for `h = 10`. Without the error state, a
-shift of `1/B` in each of the `420` steps with the noise for `h = 10` gives `δ(8) = 2.2 · 10⁻¹²`, also without a gain from the sampling.
+Numerical values (not in Lean) at the parameters above, with the printed noise for each `h`, for the mixture of the last step against `N(0, σ₁²)`
+(this comparison leaves out the small probability of a path that is not good):
+`δ(8) = 2.6 · 10⁻³` for `h = 1/2`, `0.109` for `h = 1` (raw gradients at most `3 C₁`), and `0.685` for `h = 10`. For comparison,
+`420` independent Gaussian releases with a fixed shift of `1/B` in each step and the noise for `h = 10` give `δ(8) = 2.2 · 10⁻¹²`, without a gain from
+the sampling.
 
 ## The proof
 
 *Store.* In the steps `1 ≤ t ≤ T - 3` the raw gradient of an ordinary record is `2`, the clipped mean is `1`, and the error state is
-at least `1`. So `v^t = 1 + 1 = 2`, and the error state keeps its value. Each participation of the special record adds `h/B` to the
+at least `1`. So `v^t = 1 + 1 = 2`, and the part of the ordinary records in the error state stays `1`. Each participation of the special record adds `h/B` to the
 error state. The clipped error state is `1` in both worlds, so the visible part does not show this. *Release.* In step `T - 2` the
 raw gradient of an ordinary record is `1`, and the error state loses `1`. So it is `0` in one world and `k h/B` in the other, and
 the last step shows `min (k h/B, 1)`.
@@ -70,41 +78,47 @@ the last step shows `min (k h/B, 1)`.
 probability is at most `P(w ≥ a)`. In the other world it is at least the probability of the mixture times `P(|w| ≤ 3/10)^{T-1}`. For the
 numbers, `a = 8/100`, and Cantelli's inequality gives `P(K ≥ 8) ≥ 0.476`.
 
-*Where the printed argument needs more* (a reading of the printed proof, not in Lean). The term `min {C², G'²}` with the factor
-`B²/N²` pays for one participation of a record in the error state. It does not pay for the sum of the participations that the error
-state keeps. The proof in the paper uses a contraction factor below `1` for the clipping. In general the clipping is only
-`1`-Lipschitz, and a difference outside of the ball does not decay.
+*Where the printed argument needs more* (a reading of the printed proof, not in Lean). The proof does sum over the steps, with a factor of decay for
+the older ones. The factor comes from step (c) in the proof of Lemma A.6 (Appendix A.3.1): it uses the clip factor of one error state for the difference of
+two error states. The part that stays in the state is `e - clip (e, C₂)`, and this map can keep the whole difference. Example: `C₂ = 1`, and the states `2`
+and `3` keep `1` and `2`. So the decay in the inequalities (21) and (22) needs a further argument.
 
 *Conditions that only the printed proof has* (a reading, not in Lean). The proof also uses a lemma on the subsampled Gaussian mechanism
 (Lemma A.10) with conditions on the noise and on the Rényi order. For the clipped gradients it asks for `σ₁ > 8 C₁/B`. The same condition
 for the error term is `σ₁ > 8 G'/B`. The theorem does not state these conditions. The GPT-2 example with `h = 10` satisfies the first one,
-but not the second one (`σ₁ = 0.018`, `8 G'/B = 0.088`). The family of `eventually_not_private` satisfies all of them for large `T` and each
-fixed order, because `σ₁ B` grows as `√T`. So these conditions do not repair the theorem. Example: for `T = B = 2000`, `N = 10000`, `ε = 2`,
-`δ = 10⁻⁵` and `h = 1` the values are `σ₁ = 0.129` and `8 G'/B = 0.008`, and the exact formula for the last step gives `δ(2) = 0.16`
-(numerical).
+but not the second one (`σ₁ = 0.018`, `8 G'/B = 0.088`). The lemma cites Theorem 11 of arXiv 1908.10530v1. The conditions on the order as printed in the
+lemma are not those of the source: the source uses the noise divided by the sensitivity, and `ln (1 + 1/(p (α - 1)))` in the place of `1 + 1/(p (α - 1))`.
+With the conditions of the source, the family of `eventually_not_private` satisfies the limits on the noise and on the order for large `T` and each
+fixed order above `1`, because `σ₁ B` grows as `√T`. With `σ₁` itself in the printed limits, the family does not satisfy them for large `T`, because `σ₁` goes
+to `0`. This is only about these limits: the sampling and the neighbours of the family stay those of this file. Example: for `T = B = 2000`, `N = 10000`,
+`ε = 2`, `δ = 10⁻⁵` and `h = 1` the values are `σ₁ = 0.129` and `8 G'/B = 0.008`, and the mixture of the last step against `N(0, σ₁²)` gives
+`δ(2) = 0.16` (numerical; the probability of a path that is not good is below `0.0005`).
 
 ## Modelling choices
 
 | Choice | Relation to the paper |
 |---|---|
 | Batches: independent uniform sets of `B` records | The text of the paper (a random minibatch of size `B`). The proof in the paper lets each record enter independently with the rate `B/N`. |
-| Neighbours: one record is replaced | The definition in the paper (the sets differ in one sample). The proof in the paper adds one record. |
+| Neighbours: one record is replaced | A reading of the definition in the paper (the sets differ in one sample). The proof in the paper adds one record. |
 | The observer sees `x⁰, …, x^T`, and not `e^t` or `v^t` | The proof in the paper bounds the full sequence of the models. |
-| Dimension one, `C₁ = C₂ = 1`, `C = B C₂` | Our choice, PERMITTED. The GPT-2 experiments also use `C₁ = C₂ = 1`. The noise is the same for each `C ≥ B C₂`, because the minimum is `G'²`. Theorem 3.6 asks for `C₂ ≥ 3 C₁ + σ/B`, but Theorem 3.7 does not. (Numerical: `C₂ = 3.01` with ordinary gradients `4.01` gives `δ(8) = 0.54`.) |
+| Dimension one, `C₁ = C₂ = 1`, `C = B C₂` | Our choice, PERMITTED. The GPT-2 experiments also use `C₁ = C₂ = 1` (Figure 4 writes `C = C₁ = C₂ = 1`; here `C` is the constant of Theorem 3.7, with `C₂ ≤ C/B`). The noise is the same for each `C ≥ B C₂`, because the minimum is `G'²`. Theorem 3.6 asks for `C₂ ≥ 3 C₁ + σ/B`, but Theorem 3.7 does not. (Numerical, for the mixture of the last step: `C₂ = 3.01`, `C = 3010`, ordinary gradients `4.01` and then `1`, `h = 10`, and the step size `1/2` in step `T - 3` give `δ(8) = 0.54`.) |
 | The step size `1` in step `T - 3`, and small step sizes in the other steps | PERMITTED. The theorem has no condition on the step sizes. |
-| Fixed losses with a raw excess `h` of one record | PERMITTED. The theorem has no upper limit for the gradients. |
+| Fixed losses with a raw excess `h` of one record | PERMITTED. The bounds `G` and `σ` must be finite, but the paper lets them be arbitrarily large. |
 | `σ`: the variance of a uniformly drawn per-sample gradient is at most `σ²/N` | The assumption of the paper. It implies a distance of at most `σ` from the average gradient (`LossBounds.dev_le`). The paper uses this form. |
 | The noise variance is equal to the printed lower limit | PERMITTED by the condition |
 | `PrintedGuarantee` asks for smooth losses with a lower bound and for positive step sizes | MORE than the privacy theorem asks for. So its failure is the stronger statement. |
 
 ## Limits
 
-* With strict Poisson batches the size of the batch is random, and this hides a part of the stored sum. The example that we know then
-  needs raw gradients of about `100 C₁` at the parameters above (numerical, not in Lean).
+* With independent participation (Poisson batches) the size of the batch is random, and this hides a part of the stored sum. The examples that we computed for
+  the addition of one record have raw gradients of about `100 C₁` at the parameters above (numerical, not in Lean). We do not know the smallest size that
+  gives a violation.
 * The file has no statement for the last model alone. (Numerical, not in Lean: if the last step size is `100`, which the theorem permits,
-  then the last model alone shows almost the same divergence.) The file has no statement about normalisation in the place of clipping.
+  then the last model alone gives `δ(8) = 0.685` for the same schedule of the means.) The file has no statement about normalisation in the place of clipping.
 * The printed theorem has no upper limit on `ε`. It is known that a formula of this type also needs conditions on the parameters without
-  error feedback (not in Lean). This is a separate point.
+  error feedback (not in Lean). This is a separate point. Example (numerical, not in Lean; batches of a fixed size, one record replaced): `T = 1`, `N = 42000`,
+  `B = 1000`, `C₁ = C₂ = 1`, `C = 1000`, `ε = 8`, `δ = 8 · 10⁻⁶`, `G = 1/N`, `σ = 1`. All raw gradients are at most `1`. At the start one record has the gradient `0`
+  in one data set and `1` in the other, and all other records have `0`. The printed noise is `σ₁ = 5.8 · 10⁻⁵`, the shift is `1/B`, and `δ(8) = 0.0238`.
 * Appendix C.4 of the paper prints another noise value, `σ₁ = √(96 T log(1/δ)) C/(N ε)`, for an automatic version with `C₁ = C₂ = C`. The
   paper does not say which value its experiments use. This file is about Theorem 3.7 only.
 * This file says nothing about the noise value in the public code of the method, and nothing about a trained model.
@@ -112,7 +126,7 @@ fixed order, because `σ₁ B` grows as `√T`. So these conditions do not repai
 
 ## Earlier work: NOT FOUND
 
-We did not find an earlier report of this failure. The search covered: the arXiv listing for DiceSGD and for error feedback with
+We did not find an earlier report of this failure (fixed losses, batches of a fixed size, one record replaced, all models released). The search was not complete. It covered: the arXiv listing for DiceSGD and for error feedback with
 clipping and privacy; the pages of arXiv 2502.13482, 2502.11682, 2305.18929, 2404.10995, 2511.08841, 2601.15061 and 2610.32175; the
 issues of the public code (titles); and a page about the paper on the site Pith. The search did not cover the OpenReview page of the paper
 (it has a bot check, so it was not read), its ICLR version and Google Scholar.
@@ -1152,7 +1166,7 @@ theorem gpt2_release_ge (i₀ : Fin 42000) : ENNReal.ofReal (11 / 100) ≤
   norm_num at h1 h2 h3 h4 ⊢
   linarith
 
-/-- **The guarantee as printed fails for these parameters.** For each `δ' < 11/100`, the released transcripts of the two
+/-- **The guarantee as printed fails for these parameters and this reading.** For each `δ' < 11/100`, the released transcripts of the two
 data sets are not `(8, δ')`-close. The claimed value is `δ = 1/125000 = 8 · 10⁻⁶`. -/
 theorem gpt2_not_private (i₀ : Fin 42000) {δ' : ℝ} (hδ : δ' < 11 / 100) :
     ¬ Indist (Curve.approx 8 (ENNReal.ofReal δ'))
@@ -1302,11 +1316,12 @@ def Adjacent {N : ℕ} (D D' : Fin N → ℝ → ℝ) : Prop := ∃ i₀, ∀ i,
 theorem adjacent_storeData {N : ℕ} (h h' : ℝ) (i₀ : Fin N) : Adjacent (storeData h i₀) (storeData h' i₀) :=
   ⟨i₀, fun i hi => by simp [storeData, hi]⟩
 
-/-- **The printed privacy statement** in dimension one, with the constant `c` in the place of `32`. For all parameters
+/-- **The printed privacy statement** in dimension one, with the constant `c` in the place of `32`, for batches of a fixed size, the replacement of one
+record and the release of all models. For all parameters
 with `0 < C₁ ≤ C₂ ≤ C/B` and `B/N ≤ 1/5`, all positive step sizes, all start models and all neighbours with the
 constants `G` and `σ`: if the noise variance is at least the printed value, then the released transcripts are
-`(ε, δ)`-close. (The printed theorem does not ask for positive step sizes, for smoothness or for the lower bound. So this
-statement is weaker than the printed one, and its failure is a stronger result.) -/
+`(ε, δ)`-close. (The printed theorem does not ask for positive step sizes, for smoothness or for the lower bound. So, in this
+reading, this statement is weaker than the printed one, and its failure is a stronger result.) -/
 def PrintedGuarantee (c : ℝ) : Prop :=
   ∀ (T N B : ℕ) (C₁ C₂ C G σ ε δ x₀ : ℝ) (η : ℕ → ℝ) (v : ℝ≥0) (D D' : Fin N → ℝ → ℝ),
     0 < T → 0 < B → (B : ℝ) / N ≤ 1 / 5 → 0 < C₁ → C₁ ≤ C₂ → C₂ ≤ C / B → 0 < ε → 0 < δ → δ < 1 → (∀ t, 0 < η t) →
@@ -1317,7 +1332,7 @@ theorem stepSize_pos {T : ℕ} (hT : 0 < T) (t : ℕ) : 0 < stepSize T t := by
   unfold stepSize
   split_ifs <;> positivity
 
-/-- The printed guarantee fails with the printed constant `32`, at the GPT-2 parameters. -/
+/-- `PrintedGuarantee` fails with the printed constant `32`, at the GPT-2 parameters. -/
 theorem not_printedGuarantee : ¬ PrintedGuarantee 32 := by
   intro H
   have i₀ : Fin 42000 := ⟨0, by norm_num⟩
@@ -1480,8 +1495,7 @@ theorem eventually_not_private {c ε δ δ' : ℝ} (hc : 0 < c) (hε : 0 < ε) (
   rw [ENNReal.ofReal_le_ofReal_iff hδ0'.le] at h3
   linarith
 
-/-- **No absolute constant repairs the printed condition.** For each `c > 0`, the printed guarantee with `c` in the place
-of `32` fails. -/
+/-- **In this reading, no absolute constant repairs the printed condition.** For each `c > 0`, `PrintedGuarantee c` fails. -/
 theorem not_printedGuarantee_const {c : ℝ} (hc : 0 < c) : ¬ PrintedGuarantee c := by
   intro H
   have hhalf : (0 : ℝ) < 1 / 2 := by norm_num
@@ -1536,7 +1550,7 @@ theorem norm_visiblePart_sub_le_two {B : ℕ} {C₁ : ℝ} (hC : 0 ≤ C₁) (C�
 omit [DecidableEq κ] in
 /-- **Without raw residual there is no error state.** If all raw gradients along the path have norm at most `C₁`, then in
 each step the error state is `0`, and the visible part is the mean of the clipped gradients. So the steps are those of
-clipped SGD without error feedback. -/
+clipped SGD without error feedback. The theorem says nothing about privacy. -/
 theorem errorState_eq_zero {B : ℕ} {C₁ : ℝ} (C₂ : ℝ) {g : ℕ → κ → E → E} {η : ℕ → ℝ} {x₀ : E} {b : ℕ → Finset κ}
     {w : ℕ → E} (hg : ∀ t, ∀ i, ‖g t i (efRun B C₁ C₂ g η x₀ b w t).x‖ ≤ C₁) (t : ℕ) :
     (efRun B C₁ C₂ g η x₀ b w t).e = 0 ∧ visibleAt B C₁ C₂ g η x₀ b w t

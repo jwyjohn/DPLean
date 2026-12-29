@@ -8,14 +8,16 @@ This file studies the sensitivity of the removal of near duplicates in arXiv 240
 statements are Proposition 3 and its footnote 5.
 
 **The rule.** `S` is a finite set of points of a metric space and `η > 0`. A point `c` of `S` is a good centre if the closed balls of the
-radius `η` and `3 η` around `c` contain the same points of `S`. These points are a good cluster. Each good cluster keeps one of its good
-centres. The rule removes the other points of the good clusters. It keeps each point that is in no good cluster.
+radius `η` and `3 η` around `c` contain the same points of `S`. These points are a good cluster. The paper supports two readings of the
+rule. In both, each good cluster keeps one of its good centres, and the rule removes the other points of the good clusters. In the *main
+reading* of this file, the rule keeps each point that is in no good cluster (Section 5.1 and Appendix C.1 of the paper). In the *literal
+reading* of Section 4.1, it removes these points also. All statements below use the main reading if they do not name the literal one.
 
 **The printed statement.** For a collection `L` of data sets, the paper gives a formula for the largest number of common records whose status
 changes between two neighbours in `L`. It prints an equality. This file tests the part `≤`. Proposition 3 prints `max_{S ∈ L} max_B 2 |B|` if one record is replaced. Footnote 5 prints `max |B|` if one record is
 added or removed. `B` goes through the good clusters of `S`. The records are in the closed Euclidean unit ball.
 
-**The inequality as printed fails for these parameters:**
+**The inequality as printed fails for these parameters and the main reading of the rule:**
 
 * Footnote 5 in the Euclidean unit ball, the space of the paper: each dimension `d ≥ 2`, each `M ≥ 2` and each `η` in `(0, 1/3]`. For a
   data set and a new point the printed value is `M`, and exactly `2 d (M - 1) > M` records change (`euclidean_printed_lt`). `M` is the size
@@ -26,53 +28,69 @@ added or removed. `B` goes through the good clusters of `S`. The records are in 
 * Proposition 3 on the line: `η = 10 u`, these six points together with their shift by `200 u`, and the point `0` replaced by `200 u`. The
   printed value is 6. Exactly 8 records change, for each valid output (`line_replace_one`). For `u = 1/300` all points are in `[-1, 1]`.
 * Footnote 5 on the line for each `M ≥ 3` (`real_printed_lt`), and for the sup norm on `ℝ^d` for each `d ≥ 2` and `M ≥ 2`
-  (`sup_printed_lt`).
+  (`sup_printed_lt`). These two theorems are for each `η > 0` in the full space. For `η ≤ 1/3` the points are in the unit ball of the norm.
+  The paper uses the Euclidean norm, so the sup norm is an extension.
 
-The collection `L` of each example has two data sets. The configurations are constructed examples. In the Euclidean space they are not
-the largest case. Numerical, not in Lean: in the plane with `η = 1/3`, five arms in the directions of a regular pentagon with norms from
-`0.9` to `1` give `5 (M - 1)` changes for `M = 2, 3, 4`. The star set of this file gives `4 (M - 1)`. The paper has no experiment with the
-removal of duplicates, so the examples say nothing about an experiment of the paper.
+The collection `L` of each example has two data sets. The configurations are constructed examples. In the Euclidean space of a dimension
+`d ≥ 2` and for `M ≥ 2` the star set of this file is not the largest case. Not in Lean: in the plane with `η = 1/3`, five arms in the
+directions of a regular pentagon with norms from `0.9` to `1` give `5 (M - 1)` changes for each `M ≥ 2`, because points of different arms
+have a distance of at least `1.8 sin(π/5) > 1.05`. The star set gives `4 (M - 1)`. For `d > 2`, the `2 (d - 2)` other coordinate directions
+can be added, and this gives `(2 d + 1) (M - 1)`. The paper has no experiment with the removal of duplicates, so the examples say nothing
+about an experiment of the paper.
 
-**Points outside the good clusters.** The definition in Section 4.1 does not say what happens to them. The example in Section 5.1 keeps
-them: a data set without a good cluster stays unchanged. The proof in Appendix C.1 also keeps them, in Case I and in Case II. So this is the
-main reading here. The literal reading of Section 4.1 keeps only one member of each good cluster (`IsLiteralOutput`). For this reading the
+**Points outside the good clusters.** The paper states the rule in two ways. Section 4.1 says that the rule keeps only the centre of each
+good cluster and removes "all other points". Read literally, this also removes the points that are in no good cluster. But the example in
+Section 5.1 keeps them: there a data set without a good cluster stays unchanged. The proof in Appendix C.1 also keeps them, in Case I and
+in Case II. So the main reading here keeps them. For the literal reading, `IsLiteralOutput` permits any one member of each good cluster and no
+other point. This class contains the rule that keeps one good centre. For the literal reading the
 printed value of footnote 5 also fails, for other data: in the Euclidean unit ball the printed value is `M` and exactly `2 d`
-records change, for `1 ≤ M < 2 d` and `η` in `(0, 1/3]` (`euclidean_literal_printed_lt`). The six points on the line do not contradict the printed value for the literal
-reading: there 2 records change, and the printed value is 3 (numerical, not in Lean). Proposition 3 also fails for the literal reading: the
-points `-20, 20, 180, 220` with `η = 10` and the point `0` replaced by `200` have 4 changes, and the printed value is 2 (numerical, not in
-Lean).
+records change, for `1 ≤ M < 2 d` and `η` in `(0, 1/3]` (`euclidean_literal_printed_lt`). The six points on the line do not contradict the
+printed value for the literal reading: there 2 records change, and the printed value is 3 (numerical, not in Lean). Proposition 3 also fails
+for the literal reading: the points `-20, 20, 180, 220` with `η = 10` and the point `0` replaced by `200` have 4 changes, and the printed
+value is 2. If all coordinates and `η` are divided by 300, the points are in `[-1, 1]` (numerical, not in Lean).
 
 **Why more records change.** The new point can be at a distance in `(η, 3 η]` from the centres of many good clusters. Then none of these
-centres is a good centre with the new point (`not_isGoodCentre_insert`), and the removed points can return. The printed proof counts only
-the points within `η` of the new point (this remark about the proof is not in Lean).
+centres is a good centre with the new point (`not_isGoodCentre_insert`). A cluster can stay good with a different good centre. If it has no
+good centre left, its removed points can return. The printed proof counts only the points within `η` of the new point (this remark about the
+proof is not in Lean).
 
 **What stays valid.** The rule is well defined: good clusters are equal or disjoint (`IsGoodCluster.eq_of_mem`), and an output exists for
-each data set (`exists_isCentreOutput`). The general privacy theorem of the paper takes a sensitivity as its parameter. It is not affected
-if the parameter is a correct bound, for example a bound of this file (this remark is not in Lean).
+each data set (`exists_isCentreOutput`). The examples are about the sensitivity only. Theorem 2 of the paper takes the sensitivities as
+parameters, and it also assumes RDP and smooth RDP of the private algorithm. Its proof uses these guarantees for the processed data sets and
+for an intermediate data set. So a correct sensitivity is necessary there, but it is not the only condition. This file does not check the
+other conditions, and it does not prove the guarantee of the complete pipeline.
 
 ## The results
 
 `N` is a packing bound: each finite set in the closed unit ball with pairwise distances more than 1 has at most `N` points
 (`IsPackingBound`). `M` bounds the size of the good clusters of the two data sets, before and after the change.
 
-* `card_changed_dedup_le`: in a real normed space, at most `N (M - 1)` records change if one point is added. The kept member of a cluster
-  depends on the cluster only.
-* `card_changed_le`: at most `N max(M - 1, 2)` records change if the choice depends on the good centres of the cluster only. For `M ≥ 3`
+There are two types of rule. A *member rule* (`dedup rep`) selects a member from the cluster alone. This member is possibly not a good
+centre. A *local rule* (`IsLocalRule`) can also use the set of the good centres of the cluster. The rule of the paper with a fixed choice
+between the good centres (`dedupCentre sel`) is a local rule. In general it is not a member rule: for `η = 1/4` the cluster `{0, 1/4}` has the
+only good centre `1/4` in the data set `{-3/4, 0, 1/4}`, and the only good centre `0` in the data set `{0, 1/4, 1}` (not in Lean).
+
+* `card_changed_dedup_le`: in a real normed space, at most `N (M - 1)` records change if one point is added. This is for a member rule.
+* `card_changed_le`: for each local rule at most `N max(M - 1, 2)` records change if one point is added. For `M ≥ 3`
   this is again `N (M - 1)` (`card_changed_le_of_three_le`). For `M = 2` the larger value is necessary: `real_centreRule_two` has 4 changes
   on the line, and `2 (M - 1) = 2`. For `M = 1` nothing changes, and the bound is not sharp (not in Lean).
-* `card_changed_replace_dedup_le`: at most `2 N (M - 1)` records change if one point is replaced. `M` bounds the good clusters of the two
+* `card_changed_replace_dedup_le`: for a member rule at most `2 N (M - 1)` records change if one point is replaced. `M` bounds the good clusters of the two
   data sets only, as in the paper. The common part can have a larger good cluster. The example `line_replace_one` reaches this value for
   `N = 2` and `M = 3`. For each local rule the bound is `2 N max(M - 1, 2)` (`card_changed_replace_le`).
-* `real_isGreatest`: on the line the largest number of changes for one new point is exactly `2 (M - 1)`. The packing bound is
-  `isPackingBound_real`.
-* `sup_isGreatest`: in `Fin d → ℝ` with the sup norm and `d ≥ 1` it is exactly `2 ^ d (M - 1)`. The packing bound is `isPackingBound_sup`.
+* `real_isGreatest`: on the line, for each fixed member rule and `M ≥ 1`, the largest number of changes for one new point is exactly
+  `2 (M - 1)`. For each local rule this holds for `M ≥ 3` (`real_isGreatest_localRule`). The packing bound is `isPackingBound_real`.
+* `sup_isGreatest`: in `Fin d → ℝ` with the sup norm and `d ≥ 1`, for each fixed member rule and `M ≥ 1`, it is exactly `2 ^ d (M - 1)`. For
+  each local rule this holds for `M ≥ 3` (`sup_isGreatest_localRule`). The packing bound is `isPackingBound_sup`.
 * `euclidean_mem_changeCounts`: in the Euclidean space of the dimension `d ≥ 1`, `2 d (M - 1)` changes occur. This is a lower bound only.
+* These maxima are over all finite sets in the full space. There is no bound on the number of records.
 * `dist_le_of_mem_changed` (repair): in each metric space and for each local rule, each record that changes is within `4 η` of the new point. So the number of
   points in the balls of the radius `4 η` bounds the changes (`card_changed_le_nbhd`, `card_changed_replace_le_nbhd`,
   `card_changed_replace_le_of_nbhd_le`). This bound has no packing number and no condition on the clusters.
-* `sens_dedupClipSum`: for the member rule, if one point is added or removed, the sum of the clipped vectors of the kept records changes by at most
-  `(N (M - 1) + 1) C`. With Gaussian noise the sum is `(N (M - 1) + 1) C / σ`-GDP (`training_gdp`). On the line this parameter is the best
-  one if all records have the same vector of the norm `C` (`real_training_gdp_iff`).
+* `sens_dedupClipSum`: for a member rule, if one point is added or removed, the sum of the clipped vectors of the kept records changes by at
+  most `(N (M - 1) + 1) C`. The vector of a record is fixed: it depends on the record only. One release of the sum with isotropic Gaussian
+  noise of the standard deviation `σ > 0` is `(N (M - 1) + 1) C / σ`-GDP (`training_gdp`). On the line this parameter is the best one if all
+  records have the same vector of the norm `C > 0` and `M ≥ 1` (`real_training_gdp_iff`). These theorems are for one sum, not for a training
+  with many steps, and not for a local rule that is not a member rule.
 
 ## The proof
 
@@ -95,37 +113,41 @@ so all points are kept.
 
 | Choice here | Relation to the paper |
 |---|---|
-| A data set is a `Finset` of points | the paper gives the status of a record as a function on points. So equal copies have one status |
+| A data set is a `Finset` of points | the paper gives the status of a record as a function on points. So equal copies have one status, and the bounds do not count them with multiplicity. The records of the examples are different points |
 | The space is a metric space or a normed space | the paper takes the closed Euclidean unit ball. An upper bound for the full space also holds there. A star set and the point `0` are in the unit ball for `η ≤ 1/3` (`norm_le_of_mem_star`) |
 | Closed balls that count only points of the data set | as in the definition of the paper |
-| Points in no good cluster are kept | Section 5.1 and Appendix C.1 (Cases I and II). The definition in Section 4.1 does not say it. For the literal reading see above |
+| Points in no good cluster are kept | Section 5.1 and Appendix C.1 (Cases I and II). The words of Section 4.1 also permit the literal reading, which removes them; see above |
 | `IsCentreOutput`: one good centre of each good cluster is kept | the rule of the paper, for each choice between several good centres |
 | `IsOutput`: one member of each good cluster is kept | weaker than the rule of the paper. The counterexamples hold for all such outputs |
-| No processing order | the paper takes larger clusters first. Good clusters are equal or disjoint, so the order has no effect (this is not in Lean) |
+| No processing order | the paper takes larger clusters first. Here the good clusters are those of the original data set. They are equal or disjoint, so the order has no effect (this is not in Lean). A rule that computes the clusters again after each removal is not treated |
 | `dedup rep`: the kept member depends on the cluster only | it is possibly not a good centre |
 | `dedupCentre sel`: the kept good centre depends on the set of good centres of the cluster only | the rule of the paper with a local choice |
-| `IsLocalRule` | a hypothesis of the upper bounds. A choice that can use the full data set has no bound of this type (not in Lean) |
+| `IsLocalRule` | a hypothesis of the upper bounds. A choice that can use the full data set has no bound of this type: a far new point can then change the kept member of each cluster (not in Lean) |
 | `changed S K K'` counts points of the common part | as in the paper. The replaced or new point is not counted |
 | The collection `L` contains the two neighbours only | permitted by the definition of the paper |
 | `M` bounds the clusters of both data sets | as the maximum over `L` |
 
 ## Limits
 
-* Theorem 17 of the paper combines the sensitivity with a mechanism. It is not formalized here.
-* The variant that replaces each point by the mean of its cluster is not treated.
+* Theorem 17 of the paper combines the sensitivities with mechanisms. This theorem and its privacy bounds are not formalized here.
+* The variant that replaces each point by the mean of its cluster (quantization) is not treated.
 * For a general normed space the file has the upper bound. The equality theorems assume a star frame with `N` vectors. This
-  is sufficient, not necessary. The exact packing number of the
-  Euclidean space is not in Lean.
-* On `ℝ^d` with the sup norm the exact value is `2 ^ d (M - 1)`. So a bound of this type is not useful for embeddings of a high dimension.
-  The bound with the radius `4 η` can be smaller for a given data set (not in Lean).
+  is sufficient, not necessary.
+* The exact maximum for the Euclidean space of a dimension `d ≥ 2` is not in Lean. Not in Lean: it follows easily from the upper bound and
+  from known packing numbers, if the arms are sufficiently short. For a member rule and `M ≥ 1`, and for each local rule and `M ≥ 3`, the
+  maximum is `5 (M - 1)` in the plane and `12 (M - 1)` in dimension 3.
+* On `ℝ^d` with the sup norm the exact value `2 ^ d (M - 1)` is exponential in `d`. For a high dimension it can be more than the number of
+  records. The bound with the radius `4 η` can be smaller for a given data set (not in Lean).
 
 ## Earlier work
 
-* The exact value and the failure of the printed inequality: NOT FOUND in a literature search.
-* The effect that one record connects many others (a star) under a similarity threshold is KNOWN: arXiv 2309.05610. The bound of the number
-  of leaves of a star for node privacy of graphs is in arXiv 2304.05890. These sources do not treat the rule with the radii `η` and `3 η`.
-* Section 5.1 of arXiv 2403.13041 also has a star: all points are within `η` of the new point. There the new cluster is large, and the
-  example agrees with footnote 5 (not in Lean).
+* These counterexamples with two radii, and the exact values for the stated choice rules: we did not find an earlier statement.
+* PARTLY KNOWN. The effect that one record connects many others (a star) under a similarity threshold is in arXiv 2309.05610, Section 3.1.1
+  and Figure 2. The number of leaves of an induced star as a sensitivity for node privacy of graphs is in arXiv 2304.05890, Lemma 1.7. These
+  sources do not treat the rule with the radii `η` and `3 η`. The packing numbers (strict Hadwiger numbers) of the disk and of the ball in
+  dimension 3 are in arXiv math/0603394, Section 1.
+* Section 5.1 of arXiv 2403.13041 also has a star: all points are within `η` of the new point. If the other points have pairwise distances
+  strictly more than `η`, the new cluster contains all points, and the example agrees with footnote 5 (not in Lean).
 -/
 
 namespace DPLean.NearDuplicateRemoval
@@ -377,7 +399,7 @@ theorem IsGoodCentre.insert_near (hη : 0 ≤ η) (hc : IsGoodCentre S η c) (h 
   ⟨mem_insert_of_mem hc.1, by
     rw [nbhd_insert_near h, nbhd_insert_near (by linarith : dist z c ≤ 3 * η), hc.2]⟩
 
-/-- **A new point at a distance in `(η, 3 η]` destroys a good centre.** -/
+/-- **A new point at a distance in `(η, 3 η]` destroys a good centre.** The cluster can stay good with a different good centre. -/
 theorem not_isGoodCentre_insert (h1 : η < dist z c) (h2 : dist z c ≤ 3 * η) :
     ¬IsGoodCentre (insert z S) η c := by
   rintro ⟨-, h⟩
@@ -419,7 +441,8 @@ def TiesAgree (S S' : Finset E) (η : ℝ) (K K' : Finset E) : Prop :=
   ∀ B, IsGoodCluster S η B → centres S η B = centres S' η B → ∀ x ∈ B, (x ∈ K ↔ x ∈ K')
 
 omit [DecidableEq E] in
-/-- A point has the same status in both outputs if its possible clusters have the same good centres in both data sets. -/
+/-- A common point has the same status in both outputs if the choices agree (`TiesAgree`) and each possible cluster that contains the point has
+the same good centres in both data sets. -/
 theorem mem_iff_of_centres_eq {S' : Finset E} (hK : IsOutput S η K) (hK' : IsOutput S' η K')
     (hA : TiesAgree S S' η K K') (hy : y ∈ S) (hy' : y ∈ S')
     (h : ∀ B, y ∈ B → centres S η B = centres S' η B) : y ∈ K ↔ y ∈ K' := by
@@ -1493,8 +1516,8 @@ theorem isStarFrame_sup (d : ℕ) [NeZero d] :
 
 variable {η : ℝ} {M : ℕ}
 
-/-- **The line.** The largest number of changes for one new point is exactly `2 (M - 1)`, for each choice `rep` of the kept members. The
-value is attained. -/
+/-- **The line.** For each fixed member rule `rep`, the largest number of changes for one new point is exactly `2 (M - 1)`. The value is
+attained. -/
 theorem real_isGreatest (hη : 0 < η) (hM : 1 ≤ M) {rep : Finset ℝ → ℝ}
     (hrep : ∀ B, B.Nonempty → rep B ∈ B) :
     IsGreatest (changeCounts (fun S => dedup rep S η) η M) (2 * (M - 1)) := by
@@ -1505,7 +1528,8 @@ theorem real_isGreatest_localRule (hη : 0 < η) (hM : 3 ≤ M) {out : Finset �
     (hout : IsLocalRule η out) : IsGreatest (changeCounts out η M) (2 * (M - 1)) := by
   simpa using isGreatest_localRule isStarFrame_real (by simpa using isPackingBound_real) hη hM hout
 
-/-- **The sup norm.** The largest number of changes for one new point is exactly `2 ^ d (M - 1)`, and it is attained. -/
+/-- **The sup norm.** For each fixed member rule `rep`, the largest number of changes for one new point is exactly `2 ^ d (M - 1)`, and it is
+attained. -/
 theorem sup_isGreatest (d : ℕ) [NeZero d] (hη : 0 < η) (hM : 1 ≤ M)
     {rep : Finset (Fin d → ℝ) → (Fin d → ℝ)} (hrep : ∀ B, B.Nonempty → rep B ∈ B) :
     IsGreatest (changeCounts (fun S => dedup rep S η) η M) (2 ^ d * (M - 1)) := by
@@ -1630,7 +1654,8 @@ end PrintedFails
 
 /-! ### The literal reading: only one member of each good cluster is kept
 
-The definition in Section 4.1 of the paper can also be read in this way: the output has one point of each good cluster and no other point. -/
+The words of Section 4.1 of the paper, read literally, say this: the output has the centre of each good cluster and no other point. The
+definition here is weaker: it permits any one member of each good cluster. -/
 
 section Literal
 
@@ -1774,8 +1799,8 @@ private theorem clustersLE_pairSet_insert : ClustersLE (insert 0 pairSet) 10 2 :
   · rw [nbhd_insert_far (by linarith [far_pair hs]), nbhd_pair hs (Or.inr rfl) le_rfl (by norm_num)]
     exact card_pair_le s
 
-/-- **The value `N max(M - 1, 2)` is attained for `M = 2` on the line.** The rule keeps the good centre with the smallest absolute value.
-With the point 0, the points `29` and `-29` are not good centres, but `31` and `-31` are. So both kept points change, and 4 records change.
+/-- **The value `N max(M - 1, 2)` is attained for `M = 2` on the line.** For `η = 10` there is a centre rule with the maximum 4. The rule of
+the proof keeps a good centre with the smallest absolute value. With the point 0, the points `29` and `-29` are not good centres, but `31` and `-31` are. So both kept points change, and 4 records change.
 -/
 theorem real_centreRule_two :
     ∃ sel : Finset ℝ → ℝ, (∀ C, C.Nonempty → sel C ∈ C) ∧

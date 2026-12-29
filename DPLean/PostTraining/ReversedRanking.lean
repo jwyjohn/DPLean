@@ -28,7 +28,7 @@ outputs. No group action on the outputs is assumed. The two hypotheses (`SwapCoh
 
 * (E) (`SwapEquivariant`) the exchange of the items `i` and `j` in the ranking has the same effect as the bijection `t i j` on the output;
 * (C) if two rankings `σ` and `σ'` both place `i` before `j`, then `M σ o - M σ (t i j o)` and `M σ' o - M σ' (t i j o)` do not have
-  opposite signs. So the two rankings do not prefer different outputs of the orbit `{o, t i j o}`.
+  opposite signs. So the two rankings do not prefer different outputs of the pair `o`, `t i j o`.
 
 A function `h` is submodular (`SubmodOn`) if `h p₁ q₁ + h p₂ q₂ ≤ h p₁ q₂ + h p₂ q₁` for `p₂ ≤ p₁` and `q₂ ≤ q₁`. The hockey-stick
 function `max (p - c q) 0` with `c ≥ 0` is submodular (`submodOn_hockey`). For a convex `f` on the positive numbers, `q f(p / q)` is
@@ -57,9 +57,10 @@ submodular on the positive numbers (`submodOn_fDiv`). So the hockey-stick diverg
 * `crossPoly_succ`: the recurrence `P(m + 1, B + 1) = P(m, B + 1) + X ^ (m - B) P(m, B)`. This is the recurrence of the Gaussian binomial
   coefficients, so `P` is the Gaussian binomial `[m choose B]` (the identification with another definition is not in Lean).
 * `swapCoherent_mallowsLaw`: Mallows laws with the Kendall distance (`kendall`; for one prompt it is the distance `rankDist` of
-  `DPLean.PostTraining.RankingRelease`, `kendall_eq_rankDist`).
+  `DPLean.PostTraining.RankingRelease`, `kendall_eq_rankDist`), for `0 < q ≤ 1`.
 * `swapCoherent_topListLaw`: the ordered list of `k` items from successive draws (Plackett-Luce, Gumbel top-`k`, `gumbelTopK`) with
-  antitone scores of the places.
+  antitone scores of the places, for `k ≤ m`. A list with a repeated item has the probability `0`. So the theorems for f-divergences, which
+  need positive probabilities, do not apply directly for `k ≥ 2`.
 * `not_swapCoherent_bestMovesLaw`: (E) alone is not sufficient. Three items: the best item goes to a uniform place, and the order of the
   other two items stays. This law has the property (E) (`swapEquivariant_bestMovesLaw`). For `c = 1` the divergence to the reversed ranking
   is `1/3` (`bestMovesLaw_reversal`), but it is `1` if the last two items are exchanged (`bestMovesLaw_swap`).
@@ -67,8 +68,9 @@ submodular on the positive numbers (`submodOn_fDiv`). So the hockey-stick diverg
 ## The proof
 
 *One list.* Let `σ` and `σ'` both place `i` before `j`. Add the terms of `o` and `t i j o`. By (E) the exchange of `i` and `j` in `σ'`
-exchanges the two values of `M σ'` on this orbit. By (C) the two values of `M σ` and of `M σ'` have the same order on the orbit before the
-exchange. So submodularity gives the inequality for the orbit. The number `∑ i, σ i · σ' i` decreases strictly with each such exchange, so
+exchanges the two values of `M σ'` at these two outputs (two applications of `t i j` do not change a value of the law,
+`SwapEquivariant.apply_apply`). By (C) the two values of `M σ` and of `M σ'` have the same order before the exchange. So submodularity gives
+the inequality for these two outputs. The sum over all `o` gives the step. The number `∑ i, σ i · σ' i` decreases strictly with each such exchange, so
 the process stops. At the end `σ'` agrees with `σ` on no pair, and then `σ'` is the reversed ranking.
 
 *`N` lists.* Change one list of the neighbour at a time. For fixed outputs of the other lists, the two products of the other probabilities
@@ -84,7 +86,8 @@ places in `z` is `crossings σ z + B (B - 1) / 2` (`sum_places`), and the revers
 |---|---|
 | Neighbours: all `N` lists of one annotator can change | Definition A.3. For neighbours that move one item (Definition 4.1) the upper bounds hold, but their exact curve is not here |
 | The candidates and the prompts are public | as in the paper: the server sees them |
-| `N` is public | our assumption; we found no statement about it in the paper |
+| `N`, the prompts and the candidates are the same for both neighbours, and `N` is public | our assumption; we found no statement about `N` in the paper |
+| `1 ≤ m` and `B ≤ m` | Theorem B.2 of the paper has `m ≥ 2` and `1 ≤ B ≤ m - 1`. The formula here also holds in the cases at the border |
 | `m`, `B` and `η` are the same for all lists and fixed in advance | the setting of the printed bound. `isGreatest_hockey_lists` permits different fixed laws |
 | Places from `0` to `m - 1` | the paper uses `1` to `m`; `rankAwareLaw` uses `σ i + 1` |
 | Independent outputs, or a ranking that depends on earlier outputs | both are here; the second one is an upper bound only |
@@ -93,7 +96,8 @@ places in `z` is `crossings σ z + B (B - 1) / 2` (`sum_places`), and the revers
 
 ## Limits
 
-* The theorems assume (E). A mechanism that also uses public scores of the answers is not covered.
+* The theorems assume (E) and (C). These conditions are sufficient. The file does not show that they are necessary. Public scores of the answers
+  can break (E) or (C). Then the theorems do not apply.
 * (C) depends on the distance of a Mallows law. Numerical (exact fractions in a script, not in Lean): for three items and `q = 1/2`, the
   Hamming distance and the Cayley distance have a worse neighbour than the reversal. The excess is `1/4` at `c = 4` and `1/6` at `c = 2`.
 * If `m`, `B` or `η` depend on earlier outputs, nothing is proved here. The number `N` must be public.
@@ -103,16 +107,23 @@ places in `z` is `crossings σ z + B (B - 1) / 2` (`sum_places`), and the revers
 
 ## Earlier work
 
-* The inequality for one list FOLLOWS EASILY from the composition theorem for functions that are decreasing in transposition (Hollander,
-  Proschan and Sethuraman, Annals of Statistics 5(4), 1977). We know this source only from its abstract and from secondary sources. The
-  derivation is for outputs on which the permutations of the items act (sets, rankings, lists), and it is not in Lean. This file does not claim
-  the inequality as a contribution.
+* For the law of the paper, the statement that the reversed ranking is the worst neighbour FOLLOWS EASILY from a known theorem, for one list and
+  for independent lists: Puccetti and Wang, "Extremal Dependence Concepts" (arXiv 1512.03232), Theorem 3.1(d). It says that, for fixed
+  marginal laws, an oppositely ordered pair of random variables gives the smallest expectation of each supermodular function. The derivation
+  (not in Lean): take a uniform output `o`. The law of the number `M σ' o` is the same for each `σ'`. The product `M σ o * M (revRank σ) o` is
+  the same for each `o`, so the two numbers are oppositely ordered. The negative of a submodular function is supermodular. The same
+  argument applies to the Mallows laws with the Kendall distance. This file does not claim the reversal statement as a contribution.
+* The bound for adaptive lists FOLLOWS EASILY from the case of one list with the composition theorem for dominating pairs (Zhu, Dong and Wang,
+  arXiv 2106.08567, Theorem 10).
+* Related: the composition results for functions that are decreasing in transposition (Hollander, Proschan and Sethuraman, Annals of
+  Statistics 5(4), 1977). We know this source only from its abstract and from secondary sources.
 * Related: Krieger and Rosenbaum (Combinatorics, Probability and Computing 3(3), 1994) compare expectations of arrangement increasing
   functions (we read only the abstract).
 * Related: Xu, Sun and Cheng (arXiv 2301.00841) use the Mallows model for the privacy of rankings if one item moves (we read only the
   abstract).
-* The privacy statement (the reversed ranking is the worst neighbour at each `ε`) and the exact curve for `N` lists: NOT FOUND in the sources
-  that we examined.
+* The recurrence of the Gaussian binomial coefficients: KNOWN.
+* The explicit formula for the curve of `N` lists, and the reversal theorem for all laws with (E) and (C) (`SwapCoherent`): NOT FOUND in the
+  sources that we examined.
 -/
 
 open Finset Equiv
@@ -212,7 +223,7 @@ There is one bijection for each pair of items, and no group action on `O` is ass
 def SwapEquivariant (M : Perm (Fin m) → O → ℝ) (t : Fin m → Fin m → Perm O) : Prop :=
   ∀ i j, i ≠ j → ∀ σ o, M (σ * swap i j) o = M σ (t i j o)
 
-/-- Properties (E) and (C). (C): two rankings that both place `i` before `j` do not prefer different outputs of the orbit `{o, t i j o}`. -/
+/-- Properties (E) and (C). (C): two rankings that both place `i` before `j` do not prefer different outputs of the pair `o`, `t i j o`. -/
 structure SwapCoherent (M : Perm (Fin m) → O → ℝ) (t : Fin m → Fin m → Perm O) : Prop where
   equi : SwapEquivariant M t
   coh : ∀ i j σ σ' o, σ i < σ j → σ' i < σ' j → 0 ≤ (M σ o - M σ (t i j o)) * (M σ' o - M σ' (t i j o))

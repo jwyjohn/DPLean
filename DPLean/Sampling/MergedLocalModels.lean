@@ -13,8 +13,10 @@ each local step of each hospital, one record is added or removed) the accounting
 of the theorem are the hidden local states**, that is, the gradients of a step are computed at the current local model, as in Algorithm 2
 of the paper. With this reading
 **the inequality as printed fails for these parameters**: all `N ≥ 2`, all `T ≥ 2`, all `σ > 0`, in each finite dimension `d ≥ 1`
-(`printedParam_fails`), also with convex losses and stable steps (`printedParam_fails_convex`). The theorem of the paper is right if the
-auxiliary values are fixed, or if they are functions of released sums. For the model of this file, `syncRelease_gdp` is the case of a
+(`printedParam_fails`), also with convex losses and stable steps (`printedParam_fails_convex`). The paper states the theorem for `(ε, δ)`:
+for each `ε ≥ 0`, the `δ` of the accounting also fails (`convexData_not_approx`, `printedParam_lt` and `deltaGauss_strictMono`).
+For this Gaussian case the accounting is valid if the auxiliary values are fixed public values, or functions of the earlier sums over the
+clients that the accounting already contains. For the model of this file, `syncRelease_gdp` is the case of a
 synchronisation after each step, for the release of the last average.
 The data sets of this file are built for the test. We do not say that a trained model of the paper exceeds its budget.
 
@@ -23,7 +25,10 @@ The least valid parameter is `√((T - 1) + 1/N)/σ`, also for gradient fields t
 
 ## The setting
 
-A record is a gradient field `g_t(x)` that is measurable in the model `x` and can depend on the number `t` of the step (`GradRecord`).
+A record is a gradient field `g_t(x)` that is measurable in the model `x` and can depend on the number `t` of the step (`GradRecord`). The
+definition does not require that the field is the gradient of a loss. So the upper bounds cover all losses with measurable gradients, and
+the least values `mergedSum_gdp_iff` and `mergedSum_steady_iff` are for all measurable fields. The convex data have genuine convex losses
+(`HasConvexLoss`).
 A hospital has a finite multiset of records. Its local model starts at `0` and follows `θ_{t+1} = θ_t - ∑_g clip₁(g_t(θ_t)) + ξ_t` with
 independent `ξ_t ~ N(0, σ² I)` (`localModel`). The observer sees the sum of the `N` local models after `T` steps (`mergedSum`). Data sets
 are adjacent if one record of one hospital is added or removed (`MergeAdj`). The models are in a Euclidean space `E` of any finite
@@ -51,8 +56,9 @@ dimension. The average has the same privacy bounds as the sum (`mergedMean_gdp_i
 * `ten_hospitals_example`: `N = 10`, `T = 2`, `σ = 5/3`, `ε = 1`. The printed parameter gives `δ ≤ 1/40000`. With convex losses the
   released sum is not `(1, 1/10000)`-DP. With the copying data it is not `(1, 1/100)`-DP. (Numerical values of `δ(1)`: printed
   `1.02 · 10⁻⁵`, convex data in the limit `5.05 · 10⁻⁴`, least valid value `2.386 · 10⁻²`.)
-* **The best weights for one synchronised step.** Hospital `i` has the sensitivity `Δᵢ` and the noise `N(0, sᵢ² I)`, `μᵢ = Δᵢ/sᵢ`, and a
-  patient has records in at most `h` of the `H` hospitals. The least valid patient-level parameter of the weighted sum is `weightParam`
+* **The best weights for one synchronised step.** The queries of the hospitals are arbitrary vectors (`PatientAdj`). Hospital `i` has the
+  sensitivity `Δᵢ > 0` and the noise `N(0, sᵢ² I)`, `sᵢ > 0`, `μᵢ = Δᵢ/sᵢ`, and a patient can change the queries of at most `h` of the `H`
+  hospitals, `1 ≤ h ≤ H`. The least valid patient-level parameter of the weighted sum is `weightParam`
   (`weightedMerge_gdp_iff`). Its smallest value over all nonnegative weights, not all `0`, is `min (minᵢ μᵢ) (h/√(∑ μᵢ⁻²))`, and it is
   attained (`weightParam_isLeast`). For equal hospitals, `h μ/√H < μ` if and only if `H > h²` (`equal_merge_lt_iff`). `Best` means the
   smallest privacy parameter. The utility of the merged model is not considered.
@@ -72,8 +78,9 @@ the changed record matters. From fixed states, the sum after the last step is a 
 centres differ by at most `1` (`mergedSum_succ`). The composition theorem of Gaussian DP gives the result.
 
 *Lower bound.* A hospital with the reset records goes to `0` plus its newest noise in each step, if its state has a norm of at most `r`
-(`localModel_pull`). So it brings only its last noise to the sum. Hospital `i₀` keeps the sum of its noises and `T` times the added
-gradient. In the copying data the last step also multiplies the hidden state of hospital `i₀` by `N`. For fixed noises, the released sum
+(`localModel_pull`). For fixed noises this is true in each step if `r` is large, and then it brings only its last noise to the sum. Hospital
+`i₀` keeps the sum of its noises and `T` times the added gradient. In the copying data the last step also multiplies the hidden state `x` of
+hospital `i₀` by `N`, if `(N - 1) ‖x‖ ≤ r`. For fixed noises, the released sum
 is equal to a linear read-out of the noises plus a shift for all large `r` (`convexData_eventually`, `copyData_eventually`). A privacy
 bound that holds for infinitely many `r` passes to this limit (`indist_of_eventually_eq`), and the limit is a Gaussian shift with a
 known exact parameter. No tail bound is necessary.
@@ -85,7 +92,10 @@ the state relative to `(T - 1) r e`. So the released sum is the limit read-out o
 
 *Where the printed argument needs more (a written remark, not in Lean).* Adaptive composition permits states that are functions of the
 earlier outputs of the composed mechanisms. The local state of a hospital is not a function of the earlier sums over the clients. The
-place is the step from the vector of the sums to the total sum (Lemmas 4.4 and 4.5, and footnote 6).
+place is the use of Lemma 4.4 (composition over the steps) in the proof of Theorem 4.6. It needs a privacy bound for the next sum when the
+earlier sums are given. The composition theorem that the paper cites (arXiv 2106.08567, Theorem 10) states this condition. A sensitivity
+bound at one fixed local state does not give this bound. Lemma 4.5 (from the vector of the sums to the total sum) is post-processing, and it
+holds when its hypothesis holds.
 
 ## Modelling choices
 
@@ -95,7 +105,7 @@ The column on the right is a comparison with the text of arXiv 2407.19286v2. It 
 |---|---|
 | The gradient of step `t` is taken at the hidden local model | Algorithm 2. The proof of Theorem 4.6 calls these values auxiliary values, for example the state after the previous step |
 | `N` hospitals with disjoint data; only the sum is released | the setting of the paper (a trusted aggregator releases the sum of the updates) |
-| Sum of clipped per-record gradients plus Gaussian noise, no divisor | Algorithm 2. A public divisor only changes the scale |
+| Sum of clipped per-record gradients plus Gaussian noise, no divisor | Algorithm 2. A fixed public divisor of the sum and of its noise is a part of the common step size |
 | Clipping norm `1`, step size `1` | a choice of the units (one public constant step size for all hospitals and all steps) |
 | Full batch | the case of sampling rate `1`. The paper also uses Poisson sampling, which is not in this file |
 | Continuous Gaussian noise | Example 4.3. The experiments of the paper use discrete (Skellam) noise |
@@ -108,23 +118,28 @@ The column on the right is a comparison with the text of arXiv 2407.19286v2. It 
 
 The theorems say that a parameter is not valid for all data sets. They do not give the parameter of one real training run. This file does
 not give the exact worst case for convex losses with stable steps: it gives `T²/(T + N - 1)` as a lower value and `(T - 1) + 1/N` as an
-upper value for `σ² μ²`. For `T ≥ 3` the lower bound with steady fields uses a field with a jump. A smooth transition in the
-zone `(T - 7/4) r < ⟪e, x⟫ < (T - 5/4) r` gives a smooth loss that is the same in all steps. For fixed noises and all large `r` no state
+upper value for `σ² μ²`. For `T ≥ 3` the lower bound with steady fields uses a field with a jump. A smooth cut-off function of
+`⟪e, x⟫/r` can join the two scalar losses in the zone `(T - 7/4) r < ⟪e, x⟫ < (T - 5/4) r`. This gives a smooth loss that is the same in all
+steps, with the same gradients outside the zone. For fixed noises and all large `r` no state
 before a step is in this zone, so the same proof gives the same least valid parameter (a written argument, not in Lean).
 
 The least valid parameter is the least number that is valid for all finite data sets. For `N = 1` or `T = 1` the added record alone
-reaches it. For `N, T ≥ 2` no pair of finite data sets reaches it: the clipped gradient sum of another hospital is bounded, so its hidden
-state cannot leave the released sum completely. In the limit of the test level `0` the parameter of a finite pair is at most the printed
-value `√(T/N)/σ`, because all `N T` noises count there. (All these statements are written arguments, not in Lean.)
+reaches it, if its gradient is constant with norm `1`. For `N, T ≥ 2` the theorems give finite examples that approach it. That no pair of
+finite data sets reaches it needs an additional argument with two parts. At each test level between `0` and `1` the inequality is strict: the
+clipped gradient sum of another hospital is bounded, so its hidden state cannot leave the released sum completely. In the limits of the test
+levels `0` and `1` the parameter of a finite pair is at most the printed value `√(T/N)/σ`, because all `N T` noises count there. (All these
+statements are written arguments, not in Lean.)
 
 Not in Lean: different noise levels, step sizes and weights of the hospitals in the case of several local steps, and Poisson sampling.
 The parameters of the example are a small case chosen for this file. They are not the experiments of the paper.
 
 **A related paper.** arXiv 2604.20985v3 (18 December 2026), Section 6.2, also gives the noise of all models to the merged model. There all
 models use the same data, and one record is replaced. The paper discusses that the local models are not fixed, and it uses a bound for
-all pairs of hidden states: the merged gradients differ by at most `2 ∑ λᵢ ηᵢ Cᵢ` (Appendix C.6). For a clipped whole gradient this is
-right, and the theorems are right as printed. For per-example clipping with the norm `Cᵢ` and many records, this bound does not hold, so
-the theorems do not apply. Section 2 and Appendix D.2 of the paper describe per-example clipping. (Not in Lean.)
+all pairs of hidden states: the merged gradients differ by at most `2 ∑ λᵢ ηᵢ Cᵢ` (Appendices C.6 and C.7). This bound holds if the whole
+gradient of each update has a norm of at most `Cᵢ`, as in Section 6.2. We read the sensitivity in Theorems 6.2 and 6.3 as this bound for all
+pairs of hidden states; a smaller sensitivity at one common state is not enough for the proof. A sum of many gradients that are clipped one by
+one to the norm `Cᵢ` does not satisfy the bound. Their mean satisfies it, and then the noise must have the same scale. Section 2 and Appendix
+D.2 of the paper describe per-example clipping. We did not check the noise scale of the experiments. (Not in Lean.)
 
 ## Earlier work
 
@@ -137,10 +152,13 @@ the theorems do not apply. Section 2 and Appendix D.2 of the paper describe per-
 * The objection is KNOWN: Malekzadeh et al., arXiv 2101.11693 (2021), Section 2, say that several local steps with secure aggregation may
   violate the sequential assumption of the accountant, because each step starts from the previous local output. They give no lower bound
   and no exact value. 2407.19286v2 cites this remark (footnote 2).
-* Related guarantees that also divide the cost of several noisy local steps by the number of clients: arXiv 1812.03224, Section 5.2 and
-  Algorithm 4 (there by the number of honest parties); arXiv 2003.13761, Theorem 1 (the factor `1/r` for `r` selected devices, Section V); arXiv 2111.09278, Theorem 4.1. This
-  file gives no verdict on them.
-* The best weights for one step: FOLLOWS EASILY from the geometry of the sum of the `h` largest entries.
+* Related guarantees that also use the noise of several clients for several noisy local steps: arXiv 1812.03224v2, Section 5.2 and Algorithm 4
+  (each party divides its noise variance by `t - 1`, where `t` is the least number of honest parties that do not collude); arXiv 2003.13761v4,
+  Theorem 1 (the factor `1/r` in the cost, for `r` selected devices, Section V); arXiv 2111.09278v3, Theorem 4.1 (the proof uses the number
+  `l M` of selected users, for an observer who is not the server). This file gives no verdict on them.
+* The best weights for one step: FOLLOWS EASILY from the geometry of the sum of the `h` largest entries: Zeng and Figueiredo,
+  arXiv 1409.4271v5, Theorem 1, gives the atoms of the ordered weighted `ℓ₁` norm, and the largest value of `∑ xᵢ²/μᵢ²` over these atoms
+  gives the formula.
 
 The statements about the papers in this docstring are not in Lean. They come from a comparison with the versions named here.
 Some of the earlier works are named without a version number.
@@ -161,8 +179,9 @@ variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDi
 /-! ### The model: records, local runs, the released sum -/
 
 variable (E) in
-/-- **A record**: the gradient `grad t x` of its loss at the model `x`, before the clipping. The gradient field can depend on
-the number `t` of the local step (`t = 0, 1, …`). It must be measurable in `x`. It has no bound: the mechanism clips it. -/
+/-- **A record**: a gradient field `grad t x` at the model `x`, before the clipping. The field can depend on
+the number `t` of the local step (`t = 0, 1, …`). It must be measurable in `x`. It has no bound: the mechanism clips it. The definition does
+not require that the field is the gradient of a loss (`HasConvexLoss` is the condition for a convex loss). -/
 structure GradRecord where
   /-- The gradient at step `t` and model `x`, before the clipping. -/
   grad : ℕ → E → E
@@ -681,13 +700,13 @@ def unitRec (e : E) : GradRecord E := ⟨fun _ _ => -e, fun _ => measurable_cons
 
 variable (E) in
 /-- **A reset record**: the gradient `x/r` of the loss `x ↦ ‖x‖²/(2r)`. After the clipping it is the gradient of a Huber loss.
-A hospital with `r` such records has the total gradient `x` for `‖x‖ ≤ r`. So the step goes to `0` plus the last noise. -/
+A hospital with `r` such records has the total gradient `x` for `‖x‖ ≤ r`. So the step from such a state goes to `0` plus the last noise. -/
 noncomputable def pullRec (r : ℕ) : GradRecord E :=
   ⟨fun _ x => (r : ℝ)⁻¹ • x, fun _ => by fun_prop⟩
 
 variable (E) in
 /-- **A copying record**: the gradient `-(κ/r) x` in step `n`, and `0` in the other steps. A hospital with `r` such records adds
-`κ x` to its state `x` in step `n`, if `κ ‖x‖ ≤ r`. It is the gradient of the concave loss `x ↦ -κ ‖x‖²/(2r)` in step `n` (not in Lean). -/
+`κ x` to its state `x` in step `n`, if `r > 0`, `κ ≥ 0` and `κ ‖x‖ ≤ r`. It is the gradient of the concave loss `x ↦ -κ ‖x‖²/(2r)` in step `n` (not in Lean). -/
 noncomputable def copyRec (n : ℕ) (κ : ℝ) (r : ℕ) : GradRecord E :=
   ⟨fun t x => if t = n then -((κ / r) • x) else 0, fun t => by split_ifs <;> fun_prop⟩
 
@@ -749,7 +768,7 @@ theorem nsmul_clip {r : ℕ} (hr : 0 < r) {κ : ℝ} (hκ : 0 ≤ κ) {x : E} (h
   rw [norm_smul, Real.norm_of_nonneg (by positivity), div_mul_eq_mul_div, div_le_one hr']
   exact hx
 
-/-- **The reset hospital keeps only its last noise.** -/
+/-- **The reset hospital keeps only its last noise**, if the noises before it have norms of at most `r`. -/
 theorem localModel_pull {r : ℕ} (hr : 0 < r) (ξ : ℕ → E) :
     ∀ n, (∀ t < n, ‖ξ t‖ ≤ r) →
       localModel (Multiset.replicate r (pullRec E r)) ξ (n + 1) = ξ n := by

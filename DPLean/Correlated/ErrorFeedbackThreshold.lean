@@ -19,8 +19,8 @@ residual `g - clip (g, C₁)`. This norm is `max (‖g‖ - C₁) 0` (`BudgetMix
 Two data sets differ in one record `i₀`, which is exchanged (`EqOff`).
 
 **The threshold.** If `H ≤ C₂` for all records and each batch has `B` records, nothing is stored for more than one step. The state is the mean residual of the step before. A bound
-for the whole transcript of DP-SGD with the clip norm `C₁ + H` is then a bound for the algorithm, if it holds for the exchange of one record, the same law of the batches, the same divisor `B`, gradients that depend on
-the history, and vectors in the doubled dimension (`mixedRun_le_of_dpsgd`). If `H > C₂`, there are gradients for which the state stores a shift in each
+for the whole transcript of DP-SGD with the clip norm `C₁ + H` is then a bound for the algorithm (for `C₁, H > 0`), if it holds for the exchange of one record, the same law of the batches, the same divisor `B`, the same
+noise and number of steps, all gradients that depend measurably on the history, and vectors in the doubled dimension (`mixedRun_le_of_dpsgd`). If `H > C₂ > 0`, there are gradients for which the state stores a shift in each
 participation of one record, up to `C₂`, and releases the sum in one later step. The outputs before this step do not show it. Both sides are in Lean.
 
 ## The results
@@ -29,16 +29,17 @@ participation of one record, up to `C₂`, and releases the sum in one later ste
 last condition is `H ≤ C₂`.
 
 * `state_eq_batchMean_residual`, `state_eq_of_card`: `e^{t+1} = (1/B) ∑_{i ∈ b_t} (g_i - clip (g_i, C₁))`, for each history.
-* `replace_shift_le_below`: for fixed batches with `k` participations of `i₀`, the vector of all differences of the released values has a norm of at most `2 (C₁ + H) √k / B`.
+* `replace_shift_le_below`: for fixed batches with `k` participations of `i₀` and one common history, the vector of all differences of the released values has a norm of at most `2 (C₁ + H) √k / B`.
   `shift_le_below` is the general form, with separate bounds for the change of the clipped gradient and of the residual. It does not count the residual of the last step.
-* `run_close_below`: for fixed batches, the two transcripts are as close as `N(2 (C₁ + H) √k / B, σ²)` and `N(0, σ²)`, in both orders and for each real `ε`. The curve is `pairDelta`. It is
-  the Gaussian profile `deltaGauss` at the distance divided by `σ` (`pairDelta_eq_deltaGauss`).
+* `run_close_below`: for fixed batches, the divergence of the two transcripts is at most that of `N(2 (C₁ + H) √k / B, σ²)` and `N(0, σ²)`, in both orders and for each real `ε`. The curve is
+  `pairDelta`. For a positive distance it is the Gaussian profile `deltaGauss` at the distance divided by `σ` (`pairDelta_eq_deltaGauss`). At the distance `0` it is `max (1 - exp ε) 0`; for `ε < 0` the formula of
+  `deltaGauss` does not give this value at `0`.
 * `mixedRun_close_below`, `uniformRun_close_below`: the same with random batches. For independent uniform batches of `B` of `N ≥ B ≥ 1` records,
-  `δ(ε) ≤ ∑_k P(K = k) δ_{2 (C₁ + H) √k / (B σ)}(ε)` with `K ~ Bin(T, B/N)`.
+  `δ(ε) ≤ ∑_k P(K = k) δ_{2 (C₁ + H) √k / (B σ)}(ε)` with `K ~ Bin(T, B/N)`. Here `δ_R(ε)` is the divergence of `N(R, 1)` and `N(0, 1)`, also for `R = 0`.
 * `run_eq_dpsgd`, `mixedRun_le_of_dpsgd`: the transcript is a function of a run of DP-SGD in `E × E` and of public noise. The DP-SGD run has the same batches, the same `σ`, the same `T`, and one vector of
   norm at most `C₁ + H` for each record (`norm_blockGrad_le`). So a number `δ` that bounds the divergence, at one `ε` and in one order, of all pairs of such DP-SGD runs that differ in the record `i₀`
-  is a bound for the algorithm at this `ε` and in this order. The law of the batches is any law on a countable set, and it is the same in both runs. A bound for the last model alone, or only for a fixed dimension,
-  does not transfer. This keeps the gain from the sampling. Here
+  is a bound for the algorithm at this `ε` and in this order. The law of the batches is any law on a countable set, and it is the same in both runs. A bound for the last model alone is
+  not sufficient. A bound for one fixed dimension is sufficient only if it covers vectors in the doubled dimension. This keeps the gain from the sampling. Here
   `C₁ > 0` and `H > 0`.
 
 *Above the threshold.* Dimension one, gradients that depend on the step and not on the history, `C₁ ≥ 0`, `C₂ ≥ 0`, `H > C₂`. The run has `n + M + 2` steps: `n ≥ 1` fill steps, `M` store steps, one drain
@@ -56,9 +57,9 @@ step and one release step. `k` is the number of participations of `i₀` in the 
   `σ ≥ (2/5) min (M s / (2 N)) C₂ √(log (ε / (8 δ))) / ε`. The conditions are `0 < ε ≤ 1`, `0 < δ ≤ (ε/8) exp (-6.25)` and `M B / N ≥ 16/ε`, and for the opposite store also `H > C₂` and
   `M (H + C₂) ≤ B H`. (These conditions do not hold for the parameters of the numerical remarks below. Those remarks use the exact divergence of the two laws.) The constant is not sharp.
 
-The stored shift for one participation does not go to `0` if `H` goes down to `C₂`. Only the number of the fill steps grows. So there is a jump at `H = C₂` if the number of steps has no limit: at `H = C₂` the shift grows as
-`√k`, and for each `H > C₂` there are runs in which it grows as `k` (up to `C₂`). For a fixed number `T` of steps these examples need `n + M + 2 ≤ T`. So they do not exist if `H` is too near to `C₂`, and this file states
-no jump for a fixed `T`.
+Take `C₂ > 0`. The stored shift for one participation does not go to `0` if `H` goes down to `C₂`. Only the number of the fill steps grows. At `H = C₂` the shift of the whole transcript is at most of the order `√k`. For each
+`H > C₂` there are sufficiently long runs in which the shift of the last output grows as `k` (up to `C₂`). For a fixed number `T` of steps these examples need `n + M + 2 ≤ T`. So they do not exist if `H` is too near to `C₂`. The file
+states no jump of the smallest valid noise, and no jump for a fixed `T`.
 
 *For each size of the raw gradients.* Each dimension, each `T`.
 
@@ -96,30 +97,34 @@ Theorem 3.7 of the paper (version 2) gives the noise condition `σ₁² ≥ 32 T
 average gradient, and `σ` is the constant of the variance assumption. The paper says that these bounds can be arbitrarily large. The text describes a minibatch and data sets that differ in one sample. The proof uses
 independent sampling with the rate `B/N` and one added record. No theorem of this file evaluates the printed condition. The numerical remarks below do.
 
-* If all residuals are at most `H ≤ C₂` and `|b_t| H ≤ B C₂` for each batch that can occur, the printed form holds with `H` in the place of `G'` for the Poisson reading, if `ε ≤ 2.3 log(1/δ)` and if the conditions on
-  the noise and on the Rényi order hold that only the printed proof has.
-  This is a paper argument and not in Lean.
-* If a record can have `H > C₂`, the inequality of Theorem 3.7 (version 2) as printed fails for suitable parameters and this reading: batches of a fixed size, one record exchanged, all models released. A theorem of this type
-  for fixed losses is in `DPLean.Correlated.ErrorFeedbackRelease`. The examples here use gradients that depend on the step. So they are examples for Algorithm 2, and not instances of the setting of the theorem, which has
+* A conditional statement for independent participation with one public rate `p = B/N ≤ 1/5` in both runs, the divisor `B`, and one added or removed record (its absence is a zero gradient). Take `C₁ > 0`, all residuals at most `H`
+  with `0 < H ≤ C₂`, and `|b_t| H ≤ B C₂` for each batch that can occur. This last condition is strong for Poisson batches. Let `ε ≤ 2.3 log(1/δ)`, and let the noise multiplier `σ₁ B/(C₁ + H)` satisfy the conditions of Theorem 11 of
+  arXiv 1908.10530v1 at the order `1 + √8 log(1/δ)/ε`. (Lemma A.10 of the paper cites this theorem, but prints other conditions.) Then the printed form with `H` in the place of `G'` gives `(ε, δ)`.
+  This is a paper argument (the transfer from DP-SGD and Rényi composition) and not in Lean.
+* The inequality of Theorem 3.7 (version 2) as printed fails for the parameters and the losses of `DPLean.Correlated.ErrorFeedbackRelease` and this reading: batches of a fixed size, one record exchanged, all models released. That
+  file has the theorem, for fixed losses with raw gradients above `C₁ + C₂`. This file adds no such theorem. The examples here use gradients that depend on the step. So they are examples for Algorithm 2, and not instances of the setting of the theorem, which has
   one fixed loss for each record.
-* For the Poisson reading this file claims no failure. `BudgetMix.errorFeedback_account_outside` is a valid account for that reading.
+* For the Poisson reading this file claims no failure, and outside of the conditions above it claims no guarantee of the printed form. `BudgetMix.errorFeedback_account_outside` is a valid account for that reading.
 * The convergence theorem of the paper is not touched.
 
-With Poisson batches the condition is `|b_t| H ≤ B C₂`, and a large random batch can break it. A repair for all batch laws (not a separate theorem here): clip the raw gradients to `C₁ + H`, and do not clip the error state, and account as DP-SGD with the clip norm `C₁ + H`. This is the case
-`C₂ ≥ N H / B`, in which the condition always holds. After the repair the method has the clipping bias of the radius `C₁ + H` (not in Lean).
+With Poisson batches the condition is `|b_t| H ≤ B C₂`, and a large random batch can break it. A repair for all batch laws (not a separate theorem here): clip the raw gradients to `C₁ + H`, and do not clip the error state, and account as DP-SGD with the clip norm `C₁ + H`
+(with an account as in `mixedRun_le_of_dpsgd`). This is the case `C₂ ≥ N H / B`, in which the condition always holds. After the repair the method has the clipping bias of the radius `C₁ + H` (not in Lean).
 
 ## A rule for a practitioner
 
 Clip each raw gradient to `C₁ + C₂` before the error feedback (`C₁, C₂ > 0`). If each batch has at most `B` records and the sum is divided by the fixed number `B`, account as DP-SGD with the clip norm `C₁ + C₂`, the same
 law of the batches and the exchange of one record. (An accountant for Poisson batches and one added record is not an accountant for this case.) If the size of a batch can be larger than `B`, for example with Poisson
 batches, clip each raw gradient to a radius `C₁ + H`, do not clip the error state, and account as DP-SGD with the clip norm `C₁ + H` and this law of the batches. Without the first clip, `uniformRun_close_any` is an account
-only if a public bound `H` for the raw residuals of each possible record is known. If a raw gradient norm can be above `C₁ + C₂`, the ordinary accountant of DP-SGD is not valid in general.
+only if a public bound `H` for the raw residuals of each possible record is known. In each case the account of DP-SGD must cover
+what `mixedRun_le_of_dpsgd` asks for: the whole transcript, gradients that depend on the history, and the doubled dimension. If a raw gradient norm can be above `C₁ + C₂`, the transfer does not apply, and the examples show that the ordinary
+accountant of DP-SGD is not valid in general.
 
 *Numerical remarks (not in Lean; batches of a fixed size, one record exchanged).* Take `N = 42000`, `B = 1000`, `C₁ = C₂ = 1`, `C = B C₂`, `T = 420` and `δ = 8 · 10⁻⁶`. For `ε = 8` and `H = 10`, the opposite store (`n = 2`,
-`M = 416`, the exact divergence of the two laws in `opposite_hockeyStick_ge`) needs at least `0.0847`. A variant of it with the residuals `-H` and `H` of the exchanged record in the store phase needs at least `0.1229` (last
-output only, in the order `-H` against `H`). The account `uniformRun_close_any` is valid from `0.2002`. The printed formula gives `0.0168` if `H` is in the place of `G'`. With `G' = max {0, G + σ - C₁}` as in the paper, the two
-examples have `G' = 23` and `G' = 32`, and the formula gives `0.0385` and `0.0535`. For `ε = 1` and `H = 1.1` (`n = 11`, `M = 407`), take the noise at which the composition of `T` steps of DP-SGD with batches of a fixed
-size, the clip norm `C₁ + H` and one exchanged record reaches `δ` (`0.0078` to `0.0086`, for two constant pairs of data sets). Then the opposite store has `δ(1)` of about `0.6`.
+`M = 416`, the divergence of the two laws in `opposite_hockeyStick_ge`) needs at least `0.0847`. A variant of it with the residuals `-H` and `H` of the exchanged record in the store phase needs at least `0.1229` (last
+output only, in the order `-H` against `H`). The account `uniformRun_close_any` is valid from `0.2002`. The printed formula gives `0.0168` if `H` is in the place of `G'`. The bounds `G = 11` and `σ = 13`
+hold for both examples. They give `G' = max {0, G + σ - C₁} = 23` and the noise `0.0385`. The larger choice `σ = 22` gives `G' = 32` and `0.0535`. (The gradients depend on the step, so this only puts numbers in the formula.) For `ε = 1` and `H = 1.1` (`n = 11`, `M = 407`), take the noise at which the composition of `T` steps of DP-SGD with batches of a fixed
+size, the clip norm `C₁ + H` and one exchanged record reaches `δ` (for constant gradients in dimension one: `0.0086` and `0.0078` for the two orders of the pair with the ordinary
+gradient `-2.1` and the exchanged record `-2.1` or `2.1`). At these two noises the last output of the opposite store has `δ(1)` of `0.58` and `0.63`.
 
 ## Modelling choices
 
@@ -133,14 +138,16 @@ size, the clip norm `C₁ + H` and one exchanged record reaches `δ` (`0.0078` t
 
 ## Limits
 
-The examples show that `H ≤ C₂` cannot be dropped. They do not give the smallest valid noise. The file has no theorem for the last model alone, and no failure for one fixed loss (see `DPLean.Correlated.ErrorFeedbackRelease` for
+The examples show that `H ≤ C₂` cannot be dropped in the identity of the state and in the bounds with `√k`. They do not give the smallest valid noise. The file has no theorem for the last model alone, and no failure for one fixed loss (see `DPLean.Correlated.ErrorFeedbackRelease` for
 that). It has no short noise formula from the account `uniformRun_close_any`.
 
 ## Earlier work
 
-* NOT FOUND: the threshold, the account for batches of a fixed size with the exchange of one record, and the constructions. The search was not complete.
+* FOLLOWS EASILY from the recursion of the error state in Appendix A of arXiv 2311.14632v2: the identity for the state below the threshold (`state_eq_batchMean_residual`).
 * FOLLOWS EASILY from `DPLean.Allocation.BudgetMixture`: `uniformRun_close_any`.
-* Later work uses this error feedback (arXiv 2601.15061).
+* NOT FOUND: the transfer from DP-SGD in the doubled dimension, and the two constructions above the threshold. The search was not complete.
+* Later work: arXiv 2601.15061 describes this error feedback (Section 3.3) and uses a related method with more than one error state (Section 4.1). arXiv 2404.10995 studies a related algorithm with two clip operators and an
+  error state.
 -/
 
 open MeasureTheory ProbabilityTheory Finset
@@ -322,7 +329,7 @@ omit [DecidableEq ι] in
 private lemma state_zero (h : Fin 0 → E) : state B C₁ C₂ b G 0 h = 0 := rfl
 
 /-- **The shift below the threshold.** The two families of gradients differ in the record `i₀`. All raw residuals have a norm of at most `H`, and
-`#b_t H ≤ B C₂`. The clipped gradients of `i₀` differ by at most `D₁`, and its residuals by at most `D₂`. Then the vector of all differences of
+`#b_t H ≤ B C₂`. The clipped gradients of `i₀` differ by at most `D₁`, and its residuals by at most `D₂`. Take one history `y` for both families. Then the vector of all differences of
 the released values in `T` steps has a norm of at most `(D₁ √k + D₂ √k') / B`. Here `k` is the number of participations of `i₀`, and `k'` is
 this number without the last step. -/
 theorem shift_le_below (hB : 0 < B) (hC₂ : 0 ≤ C₂) {H D₁ D₂ : ℝ} (hG : EqOff i₀ G G') (hH : ∀ t i h, ‖residual C₁ G t i h‖ ≤ H)
@@ -348,7 +355,7 @@ theorem shift_le_below (hB : 0 < B) (hC₂ : 0 ≤ C₂) {H D₁ D₂ : ℝ} (hG
   gcongr
   exact norm_clip_sub_clip_le hC₂ _ _
 
-/-- **The shift for each size of the raw gradients.** There is no condition on the residuals of the other records or on the size of a batch. The norm is at most
+/-- **The shift for each size of the raw gradients.** There is no condition on the residuals of the other records or on the size of a batch. For one common history `y`, the norm is at most
 `(D₁ √k + D₂ k') / B`: the residual part grows with `k'`, and not with `√k'`. -/
 theorem shift_le_any (hB : 0 < B) (hC₂ : 0 ≤ C₂) {D₁ D₂ : ℝ} (hG : EqOff i₀ G G')
     (hD₁ : ∀ t h, ‖clip C₁ (G t i₀ h) - clip C₁ (G' t i₀ h)‖ ≤ D₁)
@@ -397,7 +404,7 @@ theorem pairDelta_symm (σ : ℝ≥0) (R ε : ℝ) :
   rw [e, e, sub_self, sub_zero] at h
   rw [pairDelta, ← h]
 
-/-- The curve of the pair is the Gaussian privacy profile `deltaGauss` at `R/σ`. -/
+/-- For `R > 0` and `σ > 0` the curve of the pair is the Gaussian privacy profile `deltaGauss` at `R/σ`. The condition `R > 0` is needed: the formula of `deltaGauss` divides by the distance. -/
 theorem pairDelta_eq_deltaGauss {σ : ℝ≥0} (hσ : σ ≠ 0) {R : ℝ} (hR : 0 < R) (ε : ℝ) : pairDelta σ R ε = deltaGauss ε (R / σ) := by
   have hσ' : (σ : ℝ) ≠ 0 := NNReal.coe_ne_zero.2 hσ
   have hpos : (0 : ℝ) < σ := lt_of_le_of_ne σ.coe_nonneg hσ'.symm
@@ -593,7 +600,7 @@ theorem replace_shift_le_any {G G' : ∀ t : ℕ, ι → (Fin t → E) → E} {i
   gcongr
 
 /-- **Fixed batches below the threshold.** The record `i₀` is exchanged. All raw residuals have a norm of at most `H`, and `#b_t H ≤ B C₂`. If `i₀` is
-in `k` of the `T` batches, the two transcripts are as close as `N(2 (C₁ + H) √k / B, σ²)` and `N(0, σ²)`, in both orders and for each real `ε`. -/
+in `k` of the `T` batches, the divergence of the two transcripts is at most that of `N(2 (C₁ + H) √k / B, σ²)` and `N(0, σ²)`, in both orders and for each real `ε`. -/
 theorem run_close_below {G G' : ∀ t : ℕ, ι → (Fin t → E) → E} {i₀ : ι} {b : ℕ → Finset ι} {σ : ℝ≥0} (hσ : σ ≠ 0) (hB : 0 < B)
     (hC₁ : 0 ≤ C₁) (hC₂ : 0 ≤ C₂) {H : ℝ} (hG : EqOff i₀ G G') (hm : ∀ t i, Measurable (G t i)) (hm' : ∀ t i, Measurable (G' t i))
     (hH : ∀ t i h, ‖residual C₁ G t i h‖ ≤ H) (hH' : ∀ t i h, ‖residual C₁ G' t i h‖ ≤ H) (hb : ∀ t, (#(b t) : ℝ) * H ≤ B * C₂)
@@ -1006,8 +1013,8 @@ theorem norm_blockGrad_le {H : ℝ} (hC₁ : 0 < C₁) (hH0 : 0 < H) (hH : ∀ t
     _ = _ := by field_simp
 
 /-- **Below the threshold, transfer from DP-SGD with the clip norm `C₁ + H`.** The record `i₀` is exchanged, all raw residuals have a norm of at
-most `H`, and `#b_t H ≤ B C₂` for each batch. The hypothesis `hacc` says: for the same law of the batches, the same `σ` and the same number `T` of steps, all pairs of
-DP-SGD runs in `E × E` that differ in the record `i₀`, with vectors of norm at most `C₁ + H`, have a divergence of at most `δ`. The dimension is doubled. -/
+most `H`, and `#b_t H ≤ B C₂` for each batch. The hypothesis `hacc` says: for the same law of the batches, the same divisor `B`, the same `σ` and the same number `T` of steps, all pairs of
+DP-SGD runs in `E × E` that differ in the record `i₀`, with vectors of norm at most `C₁ + H` that depend measurably on the history, have a divergence of at most `δ` at this `ε` and in this order. The dimension is doubled. -/
 theorem mixedRun_le_of_dpsgd (π : Measure C) [SFinite π] (b : C → ℕ → Finset ι) {σ : ℝ≥0} (hB : 0 < B) (hC₁ : 0 < C₁) (hC₂ : 0 ≤ C₂) {H : ℝ}
     (hH0 : 0 < H) {i₀ : ι} (hG : EqOff i₀ G G') (hm : ∀ t i, Measurable (G t i)) (hm' : ∀ t i, Measurable (G' t i))
     (hH : ∀ t i h, ‖residual C₁ G t i h‖ ≤ H) (hH' : ∀ t i h, ‖residual C₁ G' t i h‖ ≤ H) (hb : ∀ c t, (#(b c t) : ℝ) * H ≤ B * C₂)

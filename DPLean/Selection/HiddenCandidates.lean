@@ -8,8 +8,9 @@ import DPLean.Core.Indist
 A public language model with a public prompt draws `n` independent candidate texts from a public law `π`. A judge selects one
 candidate. The judge can depend on private data, for example a reward model trained on patient data, or the rating of a clinician.
 Only the selected text is released. The index and the other candidates are not released. Theorems A to C need no noise in the
-selection, and they also hold for a randomised judge. Theorem D is about softmax selection, which is the same as Gumbel noise on the
-scores. The question is: how much does one released text reveal about the private data?
+selection, and they also hold for a randomised judge. Theorem D is about softmax selection. It is the same as this rule: add
+independent Gumbel noise of scale `1` to each score (reward divided by the temperature) and take the largest (known, not in Lean
+here). The question is: how much does one released text reveal about the private data?
 
 | Object | Model in this file |
 |---|---|
@@ -28,7 +29,7 @@ private base model, or more than one released text.
 
 All results are for one released text. Put `s = π(S)` and `δ_n(ε) = 1 - (1 + e^(-ε/(n-1)))^(-(n-1))` (`hiddenDelta`).
 
-* **Theorem A** (`selectLaw_mem_Icc`), each `n`, each rule, each measurable event `S`: `s^n ≤ P(text ∈ S) ≤ 1 - (1-s)^n`.
+* **Theorem A** (`selectLaw_mem_Icc`), each `n ≥ 1`, each rule, each measurable event `S`: `s^n ≤ P(text ∈ S) ≤ 1 - (1-s)^n`.
 * **Theorem B** (`selectLaw_le_exp_mul_add`, `indist_selectLaw`, `dp_selectLaw`), `n ≥ 2`, any two rules, each real `ε`:
   `P₁(S) ≤ e^ε P₂(S) + δ_n(ε)`.
 * **Theorem C** (`isLeast_hiddenDelta`), `n ≥ 2`, each real `ε`: `δ_n(ε)` is the least `δ` that is valid for all base laws and all
@@ -63,25 +64,31 @@ is between `j` and `j e^a`, and the total weight outside `S` is between `n-j` an
 ## Limits
 
 * "Exact" is a statement about the class of all rules and all base laws. For one given reward model, or a base law with a large
-  atom, the loss can be much smaller.
+  atom, the loss can be much smaller. "No pure DP" is also a statement about this class. One given law on a finite set of texts
+  has a finite pure parameter for all rules. By hand, not in Lean: `ln 3` for `n = 2` and the uniform law on two texts.
 * This is a simple exact answer. The inequality of Theorem A is one line.
 * In Theorem D the two score functions are arbitrary inside `[0, a]`. If one record changes each score by at most `d < a`, the bound
   stays valid, but it is not exact in general, and the known pure bound `2d` can be much better.
-* Numerical (not in Lean), for the whole class at `δ = 10^(-5)`: one text costs `ε = 11.51` for `n = 2` and `ε = 37.83` for `n = 4`.
-  For `n = 2` and a base law without atoms, 20 texts with new independent candidates cost about `ε = 51` at the same `δ`.
-* Practical rule (advice, not a theorem): "the text comes from the public model" is not a privacy argument. Never release the index
-  or the number of rejected drafts. Use noise in the selection.
+* Numerical (not in Lean), for the whole class at `δ = 10^(-5)`: one text costs `ε ≈ 11.513` for `n = 2` and `ε ≈ 37.835` for
+  `n = 4`. An example for 20 texts, `n = 2`: the candidates are independent uniform numbers in `[0, 1]`, new for each text; one judge
+  takes the larger number and the other judge takes the smaller number. These 20 texts cost `ε ≈ 51.31` at the same `δ`.
+* Practical rule (advice, not a theorem): "the text comes from the public model" is not a privacy argument. Do not release the
+  index: it can separate two judges completely. Here `n` is fixed, so the number of candidates that are not selected is always
+  `n - 1`. A number of attempts that depends on private data is another mechanism and needs its own analysis. Use noise in the
+  selection.
 
 ## Earlier work
 
-* KNOWN: the object "selection rule" and the one-sided bound `P(selected ∈ A) ≤ n π(A)` (Block and Polyanskiy, arXiv 2302.04658,
+* KNOWN: the object "selection rule" and the one-sided bound `P(selected ∈ A) ≤ n π(A)` (Block and Polyanskiy, arXiv 2302.04658v3,
   Lemma 29). The laws of the largest and the smallest of `n` independent draws are textbook material.
 * KNOWN: softmax selection among `n` independent candidates (Soft Best-of-n, arXiv 2505.03156, Definition 2). With Gumbel noise of
   scale `σ` on the rewards it is Algorithm 1 of arXiv 2608.26324. Theorem 3.1 there gives pure `2Δ/σ`-DP for a reward with
   sensitivity `Δ`. The proof fixes the candidates, so it does not use that they are hidden. The abstract of that paper says that
   plain best-of-n gives no privacy protection; we found no theorem about this case there.
-* FOLLOWS EASILY: Theorem A.
-* NOT FOUND: we did not find the exact curve for the class of all judges (Theorems B and C), or the exact value for softmax
+* PARTLY KNOWN: Theorem A. For a finite set of texts it follows from known conditions in speculative decoding, together with the
+  complement of `S`: arXiv 2410.18234v2, Theorem 2 (two drafts), and arXiv 2502.18779v1, equation (8) (each `n`).
+* FOLLOWS EASILY from Theorem A: the curve of Theorems B and C, by a maximum over `s`.
+* NOT FOUND: we did not find a statement of the exact curve for the class of all judges (Theorems B and C), or of the exact value for softmax
   selection with hidden candidates (Theorem D).
 * `DPLean/Selection/BestOfKPatient.lean` studies another object: there the law of one run changes with the data. Here the law of one
   candidate is public, and the selection rule changes.
@@ -173,7 +180,8 @@ theorem selectLaw_le {J : (Fin n → 𝒴) × Ω → Fin n} (hJ : Measurable J) 
   rw [probReal_compl_eq_one_sub hS, probReal_compl_eq_one_sub hS] at h
   linarith
 
-/-- **Theorem A.** One released text, any `n`, any measurable selection rule, any measurable event `S` with `s = π(S)`:
+/-- **Theorem A.** One released text, any `n` (for `n = 0` there is no rule), any measurable selection rule, any measurable event `S`
+with `s = π(S)`:
 `s^n ≤ P(selected text ∈ S) ≤ 1 - (1 - s)^n`. -/
 theorem selectLaw_mem_Icc {J : (Fin n → 𝒴) × Ω → Fin n} (hJ : Measurable J) {S : Set 𝒴}
     (hS : MeasurableSet S) :
@@ -311,8 +319,8 @@ theorem indist_selectLaw {J₁ : (Fin n → 𝒴) × Ω₁ → Fin n} {J₂ : (F
   linarith [selectLaw_le_exp_mul_add π ν₁ ν₂ hn h₁ h₂ ε hS]
 
 /-- **Theorem B for a mechanism.** The rule `J D` depends on the private data `D`. The base law, `n` and the law of the extra
-randomness are public. For **every** relation `Adj` on data sets, the released text is `(ε, δ_n(ε))`-DP, for `n ≥ 2` and each
-real `ε`. -/
+randomness are public. For **every** relation `Adj` on data sets, the released text satisfies the `(ε, δ_n(ε))` inequality,
+for `n ≥ 2` and each real `ε`. For `ε ≥ 0` this is the usual `(ε, δ)`-DP. -/
 theorem dp_selectLaw {𝒟 : Type*} (Adj : 𝒟 → 𝒟 → Prop) {J : 𝒟 → (Fin n → 𝒴) × Ω₁ → Fin n} (hn : 2 ≤ n)
     (hJ : ∀ D, Measurable (J D)) (ε : ℝ) :
     DP Adj (Curve.approx ε (ENNReal.ofReal (hiddenDelta n ε))) fun D => selectLaw π ν₁ (J D) :=
@@ -656,7 +664,7 @@ private theorem den_pos (hn : 1 ≤ n) (S : Finset 𝒴) (x : Fin n → 𝒴) {c
   · nlinarith [mul_nonneg (sub_nonneg.2 h) hc.le]
 
 omit [Fintype 𝒴] in
-/-- The pointwise bounds: for fixed candidates, the selection probability of `S` depends on the number of candidates in `S`. -/
+/-- The pointwise bounds: for fixed candidates, the number of candidates in `S` gives two bounds on the selection probability of `S`. -/
 private theorem ratio_bounds (hn : 1 ≤ n) {a : ℝ} {r : 𝒴 → ℝ} (h0 : ∀ y, 0 ≤ r y) (h1 : ∀ y, r y ≤ a)
     (S : Finset 𝒴) (x : Fin n → 𝒴) :
     (∑ i, if x i ∈ S then Real.exp (r (x i)) else 0) / ∑ i, Real.exp (r (x i)) ≤

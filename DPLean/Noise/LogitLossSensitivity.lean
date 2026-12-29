@@ -11,25 +11,34 @@ file is about two printed statements on this problem.
 
 ## The printed statements
 
-**Part A.** *Logit-DP*, arXiv 2310.03104, version 2 (ICLR 2025), Theorem 4.2 and Lemma 4.5. Each similarity gradient `g i j` is clipped to
-the norm `B`. Then the batch gradient is the sum of the vectors `(p i j - 1{i = j}) • g i j`, where `p i j` is the softmax probability of the
-column `j` in the row `i`. Lemma 4.5 has cosine similarities without a temperature, and it compares batches of `n` and `n - 1` records. It
-prints the constant `2 (1 + (n - 2) e² / (e² + n - 1))`, and Theorem 4.2 multiplies it by `B`. The definition `printedSens n τ B` is this product
-with `e^(2/τ)` in place of `e²`. So the temperature `τ = 1` gives the printed bound.
+**Part A.** *Logit-DP*, arXiv 2310.03104, version 2 (ICLR 2025), Corollary 4.3 and Lemma 4.5. Each similarity gradient `g i j` is clipped to
+the norm `B`. Then the batch gradient is the sum of the vectors `(p i j - 1{i = j}) • g i j` (equation (5) of the paper), where `p i j` is the
+softmax probability of the column `j` in the row `i`. Corollary 4.3 bounds the sensitivity of this sum by `(G₁ + G₂ + (n - 1) L) B`, with the
+three constants of Theorem 4.2. Lemma 4.5, equation (6), has cosine similarities without a temperature. It bounds `G₁ + G₂ + (n - 1) L` by
+`2 (1 + (n - 2) e² / (e² + n - 1))`. The change is the removal of one record, from `n` to `n - 1` records. The definition `printedSens n τ B` is
+the product of the last number with `B`, with `e^(2/τ)` in place of `e²`. So the temperature `τ = 1` gives the bound that follows from
+Corollary 4.3 and Lemma 4.5 together.
 
-*Result.* The inequality as printed fails for these parameters: each `n ≥ 2` and each `B > 0`, in the model with free logits in `[-1/τ, 1/τ]` and free
-gradients of norm at most `B` (`exists_printedSens_lt`). It also fails for cosine similarities of unit embeddings (see the limits; not in Lean). The exact value is larger than the printed one by `2 B (pMax n τ - pMin n τ)` (`removeSens_sub_printedSens`). The
+*Result.* This combined inequality as printed fails for these parameters and this reading: each `n ≥ 2` and each `B > 0`, in the model with free
+logits in `[-1/τ, 1/τ]` and free gradients of norm at most `B` (`exists_printedSens_lt`). In this reading two rows can have different
+similarity vectors, as in the model of the paper (equation (1)). It also fails for cosine similarities of unit embeddings (see the limits;
+not in Lean). The exact value is larger than the printed one by `2 B (pMax n τ - pMin n τ)` (`removeSens_sub_printedSens`). The
 relative difference is at most `1 / (n - 1)` (`removeSens_le_printedSens_mul`). Algorithm 1 of the paper uses the constant
 `(G₁ + G₂ + n L) B`, with `n L` in the place of `(n - 1) L`. With the values from the proof of Lemma 4.5 this is
-`printedSens n 1 B + B * pMax n 1`. This is also less than `removeSens n 1 B` for each `n ≥ 2` (`algorithmConstant_lt_removeSens`). The constant
-is sufficient if `G₁`, `G₂` and `L` are the largest values, each one for itself: `2 (1 - pMin)`, `(n - 1) pMax` and `pMax` (not in Lean).
+`printedSens n 1 B + B * pMax n 1`. This is also less than `removeSens n 1 B` for each `n ≥ 2` and `B > 0` (`algorithmConstant_lt_removeSens`).
+Algorithm 1 takes `G₁`, `G₂` and `L` as inputs. The file says nothing about other values of these inputs.
+
+*The three parts* (a remark, not in Lean). The proof of Lemma 4.5 has the three values `2 (1 - p)`, `(n - 1) p` and `p` for one common logit
+vector, and it takes the maximum of their sum. If each part has its own maximum, then the parts are `2 (1 - pMin)`, `(n - 1) pMax` and `pMax`,
+and the formula of Corollary 4.3 gives `removeSens`. So this choice is sufficient. The second part is a sum over the `n - 1` rows that
+stay. The printed condition (4) of Theorem 4.2 defines `G₂` with a sum over all `n` rows.
 
 **Part B.** *Dp-CLIP*, arXiv 2306.08173, version 2, Proposition 3.1 (Proposition C.3 in the appendix). The algorithm draws a batch of `b` of
 the `n` records, clips the gradient of the whole batch once to the norm `c`, and adds the noise `σ c N(0, I)`. The proposition says: let
 `b < n / 10`. There are universal constants `C_ε, C_σ > 0` such that the algorithm with `T` steps is `(ε, δ)`-DP for each
 `ε ≤ C_ε b² T / n²` and each `δ > 0`, if `σ ≥ C_σ √(T log (1/δ)) / (n ε)`.
 
-*Result.* The inequality as printed fails for these parameters, for *each* pair of constants that do not depend on `b`: one step, `δ = 1/100`, `n = 11 b`,
+*Result.* The inequality as printed fails for these parameters, for *each* pair of constants that do not depend on `n`, `b`, `ε`, `δ`: one step, `δ = 1/100`, `n = 11 b`,
 `ε = C_ε / 121`, the smallest printed `σ`, and each sufficiently large batch size `b` (`dpClipOne_not_dp`, `not_exists_printed_constants`). The
 example uses the contrastive loss of the image and text embeddings, with one model parameter. An additional factor `b`
 (a known formula, see "Earlier work") is sufficient for one step: with `C_ε = 20` and with `4 √2 b` in the place of `C_σ`, one step is `(ε, δ)`-DP (`dpClipOne_dp`).
@@ -55,8 +64,9 @@ for the parameters, and that the privacy accounting uses an RDP accountant. This
 * `removeSens_le_uniform`: for all batch sizes, the two values are at most `2 B (1 + e^(2/τ))` and `2 B (2 + e^(2/τ))`.
 * `hasDerivAt_rowLoss`: the coefficient `p i j - 1{i = j}` is the partial derivative of the loss of the row `i` for the logit `z i j`.
 
-*Which value to use* (a remark, not in Lean). If the algorithm draws batches of a fixed size, then two neighbouring data sets give batches that
-differ by a replacement. For this relation `replaceSens` is the relevant value.
+*Which value to use* (a remark, not in Lean). Let two data sets differ by the replacement of one record, and let the algorithm draw the same
+set of indices of a fixed size for both. Then the two batches are equal if the changed index is not drawn, and they differ by one replacement
+if it is drawn. In the second case `replaceSens` is the relevant value. The privacy of the mechanism with random batches needs its own analysis.
 
 *Numerical values, not in Lean*, for `B = 1` and `τ = 1`:
 
@@ -86,7 +96,7 @@ other one is `pMax`. The printed bound has the value `pMax` in both places (`pri
 * `onceClipped_not_indist`: the laws `(10/11) N(0, σ² c²) + (1/11) N(± c, σ² c²)` with the printed `σ` are not `(ε, δ)`-close.
 * `clipGrad_turn_in`, `clipGrad_turn_out`: the loss `clipLoss` gives these laws. All records have the same fixed embeddings, but the image
   embedding of one record turns with the speed `v` in the model parameter. A batch without this record has the gradient `0`. A batch with it has
-  the gradient `v * turnGain κ τ b`, and `turnGain κ τ b > 0`. The neighbour has the speed `-v`.
+  the gradient `v * turnGain κ τ b`, and `turnGain κ τ b > 0` for `b ≥ 2` and `κ, τ > 0` (`turnGain_pos`). The neighbour has the speed `-v`.
 * `not_printedOneStep`, `not_exists_printed_constants`: the failure of the printed statement for one step, for all constants.
 * `batchClipStep_indist`: a sufficient noise scale for one step, for *each* batch gradient with values in a finite-dimensional inner product
   space. `dpClipOne_dp` is the statement for the model after one step.
@@ -97,8 +107,9 @@ the event `x > c/2`, Chebyshev's inequality gives the probabilities at least `(1
 *The proof of the sufficient scale.* All possible clipped batch gradients have a distance of at most `2 c`. So all laws in the mixtures are close at
 the larger budget `ε n / (2 b) ≤ 1`. The amplification theorem for the replacement of one record then gives `ε`.
 
-*Remark* (not in Lean). A noise scale of the order `1 / n` is usual for the mean of `b` separately clipped gradients. Here one clipped vector has
-the sensitivity `2 c` for each batch size.
+*Remark* (not in Lean). A noise scale of the order `1 / n` is usual for the mean of `b` separately clipped gradients. Here the whole batch
+gives one clipped vector. The distance of two such vectors is at most `2 c`, for each batch size. The example reaches `2 c` for each `b ≥ 2`. A
+batch with one record has the contrastive loss `0`, so its gradient is `0`.
 
 ## Modelling choices
 
@@ -112,15 +123,17 @@ the sensitivity `2 c` for each batch size.
 | B: neighbours | one image-text pair is replaced | the same |
 | B: loss | contrastive loss, rows and columns | `clipLoss`; `κ = 1` is the printed loss, and each `κ > 0` is permitted |
 | B: observer | sees the last model | sees the model after one step; the start value and the learning rate are known |
-| B: model | embeddings of a neural network | the claim is for all differentiable models with one parameter and with unit embeddings in a plane; this is a special case |
+| B: model | an image encoder and a text encoder, each with its own input | the claim is for all differentiable models with one parameter and with unit embeddings in a plane; both encoders can read the full record |
 | B: `δ` | `δ > 0` | `0 < δ < 1` |
 | B: constants | version 1: the constants come before `b`; version 2: "Choose `b < n/10`. There exists universal constants" | the constants come first and do not depend on `n`, `b`, `ε`, `δ` |
 
-Each restriction in Part B makes the printed claim weaker. In `PrintedOneStep` the two encoders have the same parameter, and each encoder can read
-the full record. The example does not need this: the text encoder is constant, and only the image encoder has the parameter. So the failure of
-the restricted claim is also a failure of the printed claim, if the constants do not depend on `b`.
+`PrintedOneStep` is not only a special case of the printed claim. It is narrower in some points: one step, one real parameter, a plane,
+`δ < 1`. It is wider in other points: the two encoders have the same parameter, each encoder can read the full record, and each `κ > 0` is
+permitted. The proof of `not_printedOneStep` does not need the wider points. It uses `κ = 1`, a constant text encoder, and an image encoder
+with the only parameter. So the example is also an example for the printed claim, if the constants do not depend on `b`.
 
-*The other reading.* If the constants can depend on `b`, then the printed statement holds for one step (`dpClipOne_dp`). The printed scale is also
+*The other reading.* If `C_σ` can depend on `b`, then the statement holds for one step in the model of this file (`dpClipOne_dp`, with
+`C_ε = 20` and `C_σ = 4 √2 b`). The printed scale is also
 of the correct order if the noise is added to the mean of `b` separately clipped gradients. Algorithm 1 of the paper does not do this.
 
 The
@@ -135,14 +148,15 @@ comparison of the definitions with the two papers is a reading. It is not a Lean
 ## Limits
 
 * Part A: the values are attained with free logits and free gradients. The gradient of a smooth cosine similarity is zero at the similarities
-  `1` and `-1`. So for such a similarity the values are least upper bounds and are not attained (not in Lean). Unit embeddings in the plane that
-  turn fast in one parameter come as near to the values as we want. So the printed bound is also exceeded for cosine similarities, for each
-  `n ≥ 2` (not in Lean).
-* Part A, the reading with a valid printed bound: each row has the same similarity vector, so `p r r = p i r`. The proof of Lemma 4.5 uses one
-  vector for all rows.
+  `1` and `-1`. So for such a similarity, `n ≥ 2` and `B > 0`, the values are least upper bounds and are not attained (not in Lean). This is for
+  all smooth unit embeddings in the plane, with no bound on their derivatives: embeddings that turn fast in one parameter come as near to
+  the values as we want. So the printed bound is also exceeded for cosine similarities, for each `n ≥ 2` (not in Lean). For one fixed family
+  of encoders the largest change can be smaller.
+* Part A, the reading with a valid printed bound: the column `r` has the same probability in each row, so `p r r = p i r` (not in Lean). This is
+  true if all rows have the same similarity vector. The proof of Lemma 4.5 uses one vector for all rows.
 * Part A has no statement about the noise or about a privacy budget.
 * Part B: the results are for one step. The file does not say that the constant `4 √2 b` is optimal. The statement for `T` steps with the
-  additional factor `b` is not in Lean. It is in arXiv 2206.13033, Lemma 3.1, for a sensitivity of `1`.
+  additional factor `b` is not in Lean. arXiv 2206.13033, Lemma 3.1, prints it for DP-SGD and DP-NSGD.
 * Part B: the value `δ = 1/100` is not the reason of the failure. For `δ = 1/(2n)`, the value in the experiments of the paper, the printed `σ` also
   goes to `0` for `b → ∞` (not in Lean). Theorem 5.4 of the paper uses the same formula for `σ` with `b = ⌈ν n⌉`. This file has no statement
   about it.
@@ -151,10 +165,12 @@ comparison of the definitions with the two papers is a reading. It is not a Lean
 
 * Part A, the exact values for the two relations, and the difference to Lemma 4.5: NOT FOUND in the inspected sources.
 * Part B, a report that the factor `b` is missing in Proposition 3.1: NOT FOUND in the inspected sources. The formula with the factor `b`: KNOWN.
-  Lemma 3.1 of arXiv 2206.13033 prints `σ ≥ c₂ b √(T log (1/δ)) / (n ε)` for `T` steps, for `b < n / 10` and `ε < c₁ b² T / n²`. Its proof is for
-  the Gaussian mechanism with batches without replacement. The proof of Proposition C.3 of Dp-CLIP refers to this lemma. That a larger batch
-  cannot raise the signal of a batch gradient that is clipped once: PARTLY KNOWN (arXiv 2604.26467, version 2). The sensitivity `2 c` of such a
-  batch gradient: KNOWN (arXiv 2212.05796; the proof of Proposition C.3 of Dp-CLIP; arXiv 2604.26467; arXiv 2612.19012).
+  Lemma 3.1 of arXiv 2206.13033 prints `σ ≥ c₂ b √(T log (1/δ)) / (n ε)` for `T` steps, for `b < n / 10` and `ε < c₁ b² T / n²`. The lemma is for
+  DP-SGD and DP-NSGD, which clip or normalize the gradient of each record. It does not name one clip for the whole batch. Its proof
+  (Appendix E) is for the Gaussian mechanism with batches without replacement. The proof of Proposition C.3 of Dp-CLIP refers to a similar
+  argument. That the norm of a batch gradient that is clipped once is at most `c` for each batch size: KNOWN (arXiv 2604.26467, version 2,
+  Section II-B2). The bound `2 c` for the sensitivity of such a batch gradient: KNOWN (arXiv 2212.05796; the proof of Proposition C.3 of
+  Dp-CLIP; arXiv 2604.26467; for one clipped group of a sum of groups also arXiv 2612.19012, Lemma S1).
 * The amplification theorem for replacement (`Indist.mix_amplify_replace_same` of the library) and the classical Gaussian calibration
   (`noisyEmbedding_classical` of the library): KNOWN. `dpClipOne_dp` is a version of the known formula with an explicit constant for `T = 1`. It
   FOLLOWS EASILY from them.
@@ -199,7 +215,8 @@ noncomputable def removeSens (n : ℕ) (τ B : ℝ) : ℝ := 2 * B * ((1 - pMin 
 /-- The exact sensitivity for the replacement of one of `n` records (`isGreatest_replace`). -/
 noncomputable def replaceSens (n : ℕ) (τ B : ℝ) : ℝ := 2 * B * (2 * (1 - pMin n τ) + (n - 1) * pMax n τ)
 
-/-- The bound as printed in Lemma 4.5 of arXiv 2310.03104v2, for `n` and `n - 1` records. The paper has no temperature: this is `τ = 1`. -/
+/-- The bound that follows from Corollary 4.3 and Lemma 4.5 of arXiv 2310.03104v2 together: `B` times the number (6), for `n` and `n - 1`
+records. The paper has no temperature: this is `τ = 1`. -/
 noncomputable def printedSens (n : ℕ) (τ B : ℝ) : ℝ := 2 * B * (1 + (n - 2) * pMax n τ)
 
 /-- The coefficient is the partial derivative of the loss of the row `i` for the logit `z i j`. -/
@@ -702,8 +719,9 @@ theorem removeSens_le_printedSens_mul {n : ℕ} (hn : 2 ≤ n) {τ B : ℝ} (hB 
       2 * B * (1 / ((n : ℝ) - 1) * (1 + ((n : ℝ) - 2) * pMax n τ)) := by rw [printedSens]; ring
   linarith
 
-/-- **The constant of Algorithm 1 of arXiv 2310.03104v2 is also too small.** The algorithm uses `n L` in the place of `(n - 1) L`. With the
-values `G₁`, `G₂`, `L` from the proof of Lemma 4.5 this adds `B * pMax n 1` to the printed bound. -/
+/-- **The formula of Algorithm 1 of arXiv 2310.03104v2, with the values from the proof of Lemma 4.5, is also below the exact value.** The
+algorithm uses `n L` in the place of `(n - 1) L`. The values `G₁`, `G₂`, `L` of the proof are for one common logit vector, and the largest value
+of the sum adds `B * pMax n 1` to the printed bound. The theorem says nothing about other inputs `G₁`, `G₂`, `L` of the algorithm. -/
 theorem algorithmConstant_lt_removeSens {n : ℕ} (hn : 2 ≤ n) {B : ℝ} (hB : 0 < B) :
     printedSens n 1 B + B * pMax n 1 < removeSens n 1 B := by
   have h := removeSens_sub_printedSens n 1 B
@@ -1126,7 +1144,8 @@ theorem batchClipStep_turn {n b : ℕ} (hb : 2 ≤ b) (hbn : b < n) (r : Fin n) 
     exact clipGrad_turn_out _ _ _ _ hr
 
 /-- **Proposition 3.1 of arXiv 2306.08173v2 for one step** (`T = 1`), for fixed constants `C_ε` and `C_σ`, and for models with one parameter and
-unit embeddings in the plane. The example of `dpClipOne_not_dp` is a special case of the printed statement.
+unit embeddings in the plane. Both encoders can read the full record, and each `κ > 0` is permitted. The example of `dpClipOne_not_dp` with
+`κ = 1` is a case of the printed statement: the text encoder is constant, and only the image encoder has the parameter.
 The constants do not depend on `b`. The neighbours differ in one record. The observer sees the model
 after the step. -/
 def PrintedOneStep (Cε Cσ : ℝ) : Prop :=

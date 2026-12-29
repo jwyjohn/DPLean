@@ -11,8 +11,8 @@ rules for the removal (or the addition) of ONE prompt with all its rollouts, for
 ## The setting
 
 `C` is the clip norm, and `n` is the number of prompts of the larger batch. In the theorems `n = #S + 1`: the batch `insert u S` has the
-prompt `u`, and the batch `S` does not. The sums have no divisor `n`. **The final divisor must be public**: a division by the private
-batch size is not in this file.
+prompt `u`, and the batch `S` does not. The sums have no divisor `n`. A public divisor (not `0`) is post-processing. **A division by the
+private batch size needs its own account**; it is not in this file.
 
 | Rule | Definition | Advantage | Clip |
 |---|---|---|---|
@@ -21,6 +21,7 @@ batch size is not in this file.
 | centre, then clip | `centreThenClip` | reward minus the batch mean | the gradient of each prompt |
 | clip, then whiten | `clipThenWhiten` | reward minus the batch mean, divided by the batch population deviation | each score vector |
 
+The group sample deviation has the divisor `G - 1` (`groupStd`). The batch population deviation has the divisor `n G` (`batchStd`).
 If a deviation is `0`, the advantage is `0`. The deviations have no stabiliser in the denominator.
 
 ## The results
@@ -29,7 +30,9 @@ If a deviation is `0`, the advantage is `0`. The deviations have no stabiliser i
   space. `norm_clipThenCentre_sub_eq`: the value is attained for each `n ≥ 2` and each `G ≥ 1`, if the space has a vector of the norm `C`.
   `norm_centred_sum_sub_le` and `exists_norm_centred_sum_sub_eq` are the same for `G = 1`, in the notation `∑ i, (ρ i - mean) • v i`. For `n = 1` the
   upper bound is `C / 2` (`norm_clipThenCentre_singleton_le`).
-* **Own group: `C √((G - 1) / G)`, less than `C`.** `norm_ownGroupSum_sub_le`: `G ≥ 1`, each batch size, all real rewards.
+* **Own group: `C √((G - 1) / G)`, less than `C` for `C > 0`.** This is for clipped score vectors and the sample deviation (divisor `G - 1`).
+  With the divisor `G` in the deviation, even `G` and one half of the rewards `1` and the others `0`, the change can be `C` (not in Lean).
+  `norm_ownGroupSum_sub_le`: `G ≥ 1`, each batch size, all real rewards.
   `ownGroup_factor_lt`: the value is less than `C`. `norm_rolloutAverage_le_of_sq`: the abstract form for numbers with `∑ A² ≤ G - 1`.
   `norm_ownGroup_even`, `exists_rolloutAverage_eq`: the value is attained for even `G ≥ 2`. For odd `G` the factor is
   `√((G - 1) / G * (1 - 1 / G²))` (`norm_ownGroupSum_sub_le_of_odd`), and it is attained for odd `G ≥ 3` (`norm_ownGroup_odd`).
@@ -40,23 +43,26 @@ If a deviation is `0`, the advantage is `0`. The deviations have no stabiliser i
 * **The raw scores of such an example are large.** `norm_centreThenClip_sub_le_of_raw`: if the rewards are in `[0, 1]` and the raw scores of the
   other prompts have norms at most `B`, the change is at most `C + (1 - 1 / n) B` (`n ≥ 1`, `G ≥ 1`, an inner product space).
   `exists_raw_score_ge`: a change of `(2 n - 1) C` needs a raw score of norm at least `2 n C` (`n ≥ 2`). The example has raw scores up to
-  `(4 n + 2) C`. If `C` is much smaller than the raw norms, this condition does not exclude the worst case: for example, for
-  `C = 0.055` and `n = 128`, `2 n C` is approximately `14`. So `(2 n - 1) C` is a statement about the worst case of the rule, and a privacy
+  `(4 n + 2) C`. If `C` is much smaller than the raw norms, this condition does not exclude the worst case. Numerical, not in Lean: for
+  `C = 0.055` and a batch of `n = 128` prompts, `2 n C = 14.08`. So `(2 n - 1) C` is a statement about the worst case of the rule, and a privacy
   guarantee must use the worst case.
 * **Clip, then whiten: no bound of the form constant times `C`.** `norm_clipThenWhiten_sub_eq`: an example with rewards `0` and `1`, `n ≥ 2` prompts
   and `G ≥ 1` rollouts, in which the change is `2 √(n - 1) C`. `exists_clipThenWhiten_sub_gt`: for each `K` some batch has a change of more than
-  `K C`. This file gives no upper bound for the rule. With a public stabiliser `ε > 0` in the denominator there is a bound that does not depend
-  on `n`, `(2 / ε + 1 / ε²) C`, but it is too large to be useful for a small `ε` (not in Lean). With real rewards in `[0, 1]` the change can be
-  more than `(n - 1 + √(n - 1)) C - η` for each `η > 0` and odd `n ≥ 3` (numerical, not in Lean).
+  `K C`. The size of this batch depends on `K`. This file gives no upper bound for the rule. If the denominator is the deviation plus a public
+  `s > 0` and the rewards are in `[0, 1]`, the change is at most `(2 / s + 1 / s²) C`, for each `n` (elementary, not in Lean). This bound is
+  large for a small `s`, and it does not hold for all real rewards. For odd `n ≥ 3` and rewards in `[0, 1]`, the change without `s` can be
+  more than `(n - 1 + √(n - 1)) C - η` for each `η > 0` (elementary, not in Lean). Example: one half of the other prompts have the reward
+  `h > 0` and the score `-e`, the others have the reward `0` and the score `e`; `u` has the reward `1` and the score `e`; let `h` go to `0`.
 * **Gaussian noise `N(0, σ² I)`, one release, a finite-dimensional inner product space.** `clipThenCentre_gdp`: `(2 (1 - 1 / N) C / σ)`-GDP for
-  batches with at most `N ≥ 2` prompts. `ownGroupSum_gdp`: `(C √((G - 1) / G) / σ)`-GDP for all batches. For `C > 0` the first parameter is exact
+  batches with at most `N ≥ 2` prompts and rewards in `[0, 1]`. `ownGroupSum_gdp`: `(C √((G - 1) / G) / σ)`-GDP for all batches. For `C > 0` the first parameter is exact
   (`clipThenCentre_gdp_iff`), and the second is exact for even `G` (`ownGroupSum_gdp_iff`; for odd `G` the smaller factor above applies), in a
   dimension of at least `1`, if the type of prompts has enough elements.
-  `centreThenClip_gdp_iff`: for `G = 2`, `N ≥ 2` and raw scores without a bound, the exact parameter is `(2 N - 1) C / σ`.
+  `centreThenClip_gdp_iff`: for `G = 2`, `N ≥ 2`, rewards in `[0, 1]` and raw scores without a bound, the exact parameter is
+  `(2 N - 1) C / σ` (also for `C > 0`, a dimension of at least `1` and at least `N` prompts in the type).
 
-**Rule for a practitioner.** Use the statistics of the own group (sensitivity below `C`), or clip the scores first and then centre (rewards
-in `[0, 1]`; use the noise for the sensitivity `2 C`, not `C`). Do not whiten over the batch. The
-final divisor must be public.
+**Rule for a practitioner.** Clip each score vector and use the mean and the sample deviation of the own group (`ownGroupSum`, sensitivity
+below `C`), or clip each score vector first and then centre (rewards in `[0, 1]`; use the noise for the sensitivity `2 C`, not `C`). Do not
+whiten over the batch without a separate sensitivity bound. Use a public final divisor.
 
 ## The proof
 
@@ -66,7 +72,7 @@ is at most `a + m - 2 a m`. The sum of the changes of the coefficients is then a
 reward `1`, the other prompts have the reward `0`, and their scores are opposite to the score of `u`.
 
 *Own group.* The other terms do not depend on `u`, so only the term of `u` counts. The Cauchy–Schwarz inequality gives `∑ |A| ≤ √(G (G - 1))`. For odd
-`G` the sum `q` of the signs of the advantages is an odd integer, so `q² ≥ 1`. With `∑ A = 0`, subtract the mean `q / G` from the signs before the
+`G` give the sign `+1` to each advantage `≥ 0` and `-1` to each other advantage. The sum `q` of the signs is an odd integer, so `q² ≥ 1`. With `∑ A = 0`, subtract the mean `q / G` from the signs before the
 Cauchy–Schwarz inequality.
 
 *Centre, then clip.* Each of the `n - 1` other terms is in the ball of the radius `C` before and after, and the term of `u` has a norm of at most `C`. In
@@ -82,15 +88,19 @@ batch mean moves by at most `1 / n`.
 
 ## Earlier work
 
-* KNOWN: the principle that a statistic of the batch breaks a sensitivity bound for each record. The DP-GRPO algorithm of arXiv 2610.07212
-  (version 1) uses own-group advantages, clips the gradient of each prompt, and has a public divisor. Its rule has the sensitivity `C` (not in Lean), and one
-  sentence of the paper says that a reward normalisation over the batch would break the bound. This file agrees with that paper.
-  See also arXiv 2303.00654.
-* CLOSE: arXiv 2007.05157 (appendix) proves that the sum `∑ (x i - mean x) (y i - mean y)` with data in `[0, 1]` has the sensitivity
-  `1 - 1 / n` for the replacement of one record. For `G = 1` and dimension `1`, clip-then-centre is this sum with `y` in `[-C, C]`.
-* FOLLOWS EASILY: for `G = 1` the change is `(1 - 1 / n) (ρ u - m') (v u - v')`, where `m'` and `v'` are the means without `u` (not in
-  Lean). This gives `2 (1 - 1 / n) C`. The value `C √((G - 1) / G)` follows from the Cauchy–Schwarz inequality.
-* NOT FOUND: we did not find the two values for policy-gradient training in earlier work.
+* KNOWN: the principle that a statistic of the batch can break a sensitivity bound for each record (arXiv 2303.00654). arXiv 2310.03104v2
+  (Section 2.3) gives a bound `O(n B)` for clipped terms of a loss that is not a sum over the records.
+* RELATED ALGORITHM: Algorithm 1 (DP-GRPO) of arXiv 2610.07212v1 is not one of the four rules. It uses own-group advantages with a small
+  constant in the denominator and a KL term, clips the complete gradient of each prompt, samples the prompts, and divides by the public
+  expected batch size. Under the assumptions of the paper, one prompt changes the sum by at most `C`. Section III-D says that a normalisation
+  over the prompts of the batch would break the isolation of the records; the batch rules of this file are examples of this effect. This file
+  tests no guarantee of the paper.
+* PARTLY KNOWN: for `G = 1` the change is `(1 - 1 / n) (ρ u - m') (v u - v')`, where `m'` and `v'` are the means without `u` (not in Lean).
+  arXiv 2509.04919v1 (Appendix D.3.2, for Lemma 5.2) has this identity for scalar data and add/remove. With `v` in `[-C, C]` it gives
+  `2 (1 - 1 / n) C`. arXiv 2007.05157 (appendix) proves the sensitivity `1 - 1 / n` of the same sum for data in `[0, 1]` and the
+  replacement of one record.
+* FOLLOWS EASILY: the value `C √((G - 1) / G)` follows from the Cauchy–Schwarz inequality.
+* NOT FOUND: we did not find these statements for reward baselines with groups of `G` rollouts in earlier work.
 -/
 
 open Finset
@@ -280,7 +290,8 @@ theorem norm_clipThenCentre_sub_le (hG : 0 < G) {C : ℝ} (hC : 0 ≤ C) {S : Fi
   have k5 := mul_nonneg (sub_nonneg.2 a1) (sub_nonneg.2 a1)
   rcases abs_cases (a - m') with ⟨h, _⟩ | ⟨h, _⟩ <;> rw [h] <;> nlinarith
 
-/-- If the batch has only the prompt `u`, its removal changes the sum by at most `C / 2`. For `G ≥ 2` and `C > 0` the change can be positive (not in Lean; rewards `1, 0` and scores `e, -e` give `C / 2`), so the
+/-- If the batch has only the prompt `u`, its removal changes the sum by at most `C / 2`. For `G = 2` the
+rewards `1, 0` and the scores `e, -e` with `‖e‖ = C` give the change `C / 2` (not in Lean). So for `C > 0` the
 formula `2 (1 - 1 / n) C` does not hold for `n = 1`. -/
 theorem norm_clipThenCentre_singleton_le (hG : 0 < G) {C : ℝ} (hC : 0 ≤ C) {u : ι} {r : ι → Fin G → ℝ}
     (hr : ∀ g, r u g ∈ Set.Icc (0 : ℝ) 1) (w : ι → Fin G → E) :
@@ -952,7 +963,8 @@ theorem sens_clipThenCentre (hG : 0 < G) {N : ℕ} (hN : 2 ≤ N) {C : ℝ} (hC 
     have hc' : (#b.prompts : ℝ) + 1 ≤ N := by exact_mod_cast hc
     gcongr
 
-/-- The sensitivity of centre-then-clip for batches with at most `N` prompts. -/
+/-- The sensitivity bound `(2 N - 1) C` of centre-then-clip for batches with at most `N ≥ 1` prompts and rewards in `[0, 1]`. (For `N = 0` there
+are no adjacent batches, and the statement says nothing.) -/
 theorem sens_centreThenClip {N : ℕ} {C : ℝ} (hC : 0 ≤ C) :
     Sens (AddRemove (BoundedBatch N)) ((2 * (N : ℝ) - 1) * C)
       (fun a : Batch ι E G => centreThenClip C a.prompts a.reward a.score) := by

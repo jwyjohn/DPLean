@@ -6,12 +6,14 @@ import DPLean.Prediction.SpeculativeDecoding
 ## The setting
 
 This file continues `DPLean.Prediction.SpeculativeDecoding`. The observer sees the output token, the accept bit and the rejected draft token
-(view B, `draftView`). The target laws `p, p'` of neighbouring data have all ratios in `[e^(-ε₀), e^ε₀]` (`RatioAdj`). The draft law `q` is
-public. An *admissible pair* is `(P, Q) = (draftView p q, draftView p' q)`. Write `H[u] = ∑ (P - u Q)₊` (`finHockeyStick`), `E = e^ε₀`,
+(view B, `draftView`). The target laws `p, p'` of neighbouring data satisfy `p x ≤ e^ε₀ p' x` and `p' x ≤ e^ε₀ p x` for each token `x`
+(`RatioAdj`; both can be `0`). The draft law `q` is public: it is the same for both data sets.
+An *admissible pair* is `(P, Q) = (draftView p q, draftView p' q)`. Write `H[u] = ∑ (P - u Q)₊` (`finHockeyStick`), `E = e^ε₀`,
 `t = tanh (ε₀ / 2)`, `r = √(1 - e^(-ε₀))`, `V = draftCost ε₀ = 2 t / (1 + r)` and `W(u) = t + (1 - u / E) / (E + 1)`.
 
-For one token the library has the largest value of `H[u]` for each level `u ≥ 1` alone: `max(V, W(u))` (`isGreatest_draftView_all`). Two
-different examples attain it. This file asks what one pair can do at *several levels together*. This question decides the value for two tokens.
+For one token and at least four tokens in the vocabulary, the library has the largest value of `H[u]` for each level `u ≥ 1` alone:
+`max(V, W(u))` (`isGreatest_draftView_all`). The library uses two examples, one for `V` and one for `W(u)`.
+This file asks what one pair can do at *several levels together*. This question decides the value for two tokens.
 
 ## Results
 
@@ -43,8 +45,8 @@ Exactly two adaptive tokens (after each first outcome there is a new pair and a 
 Let `A = (q - p)₊`, `A' = (q - p')₊`, `B = (p - q)₊`, `B' = (p' - q)₊`, `Z = ∑ A = ∑ B`, `Z' = ∑ A' = ∑ B'`, `a = ∑ (A - A')₊`,
 `a' = ∑ (A' - A)₊`, `b(l) = ∑ (B - l B')₊`.
 
-* The accepted part of `H[1]` is `a'`, and the accepted part of `H[E]` is `0`. If `l Z' ≤ u Z`, the rejected part of `H[u]` is at most
-  `a + b(l) (1 - a / Z)` (`rejectPart_le`).
+* The accepted part of `H[1]` is `a'`, and the accepted part of `H[E]` is `0`. If `Z > 0`, `l ≥ 0` and `l Z' ≤ u Z`, the rejected part of
+  `H[u]` is at most `a + b(l) (1 - a / Z)` (`rejectPart_le`).
 * `a' + b(1) ≤ t`, `a ≤ t`, and `a + b(E) + E a' ≤ (E - 1) (1 - Z)` (`budget`).
 * `Z = 0`: then `H[E] = 0`, and `H[1] ≤ 1 - e^(-ε₀)`. `Z < Z'`: use `l = Z / Z'` and the convexity of `b`; then `H[E] ≤ t` (`scalar_three`).
 * `Z ≥ E Z'`, or `Z' ≤ Z ≤ E Z'` with `t - a' ≤ (E - 1) (1 - Z) - a - E a'`: one number `b` is sufficient for both levels (`scalar_one`).
@@ -55,9 +57,13 @@ Let `A = (q - p)₊`, `A' = (q - p')₊`, `B = (p - q)₊`, `B' = (p' - q)₊`, 
 ## Limits
 
 * All statements are about ONE token (items 1 to 4) or about exactly TWO adaptive tokens (items 5 to 7), with one draft token for each step.
-* **Open:** the exact value for two tokens and `1 ≤ e^ε < crossLevel ε₀`. Levels below `1` are not in this file; the relation is symmetric,
-  so the value at `-ε` is `1 - e^(-ε)` plus `e^(-ε)` times the value at `ε` (not in Lean). Item 7 gives a lower bound. Numerical, not in Lean: for `ε₀ = 1` and
-  `ε = 0` the value is between `0.8215` and `0.8415`.
+* **Open:** the exact value for two tokens and `1 ≤ e^ε < crossLevel ε₀`. Item 7 gives a lower bound, and
+  `SpecAccount.starAccount_mem_upperBounds` gives an upper bound. Numerical, not in Lean: for `ε₀ = 1` and `ε = 0` the value is between
+  `0.8215` and `0.8415`.
+* Levels below `1`: for one token the file has the curve (`tokenCurve_swap`), the upper bound for `u ≥ 0` (`token_step`) and an example that
+  attains it for `u > 0` and at least four tokens (`exists_attain`). For two tokens the lower bound of item 7 holds for each real `ε`. The exact
+  value (item 6) is only for `e^ε ≥ crossLevel ε₀`. The relation is symmetric, so for each `ε ≥ 0` the largest two-token value at `-ε` is
+  `1 - e^(-ε)` plus `e^(-ε)` times the largest value at `ε` (hand argument, not in Lean).
 * The range of `ε` in items 5 and 6 comes from the proof: the levels `e^ε / crossLevel ε₀`, `e^ε` and `e^ε crossLevel ε₀` must be at least `1`.
 * The modelling choices are those of `DPLean.Prediction.SpeculativeDecoding`: a public draft model, exact real arithmetic, no blocks of drafts.
 
@@ -65,9 +71,13 @@ Let `A = (q - p)₊`, `A' = (q - p')₊`, `B = (p - q)₊`, `B' = (p' - q)₊`, 
 
 * The algorithm is KNOWN (arXiv 2211.17192v2, arXiv 2302.01318v1). Side channels of speculative decoding are KNOWN (arXiv 2411.01076).
 * The composition of dominating pairs for adaptive steps is KNOWN (arXiv 2106.08567, Theorem 10).
-* The privacy cost of the visible run time of a rejection sampler is KNOWN (arXiv 2108.00965, Theorem 10 and Corollary 11). There the
-  observer sees the number of iterations, not the rejected proposals.
-* The inequality of item 1 and its consequences, items 2 to 7: NOT FOUND in the sources that we examined (25 December 2026).
+* Bounds for the privacy cost of the visible run time of a rejection sampler are KNOWN (arXiv 2108.00965v2, Theorem 10; Corollary 11 adds
+  the sampled answer). There the observer sees the number of iterations, not the rejected proposals.
+* That no single pair of data sets attains the privacy curve at all levels is PARTLY KNOWN, for other mechanisms: arXiv 2106.08567v3,
+  Appendix A, Example 16 (distance to instability), and arXiv 2405.20769v1, Section 5, Proposition 11 (composition of a mechanism with
+  subsampling without replacement).
+* The inequality of item 1, the mixture of item 3 and the two-token formula for this class: we did not find them in the sources that we
+  examined (29 December 2026).
 -/
 
 open Finset

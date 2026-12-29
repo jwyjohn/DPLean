@@ -7,21 +7,28 @@ This file treats one example for Proposition 6 of arXiv 2403.13041, version 4 (2
 record and divides by the standard deviation. The proposition prints an equality for the largest change of a common
 record if one record is replaced. This file tests the part `≤`. The records
 are in the closed unit ball. For `n` records the printed bound is `2 / (s³ n) + 2 / (n s)`. Here `s` is the smaller standard deviation of
-the two data sets.
+the two data sets. The file uses the formula of Appendix C.4, without clipping after the scaling.
 
-**The inequality as printed fails for these parameters:** the dimension 1 and `n = 1000`, with 100 records at `-1` and 900 records at `1`.
-One record moves from `1` to `-1`. The smaller standard deviation is `0.6` for the divisor `n` of the variance, and about `0.6003` for the
-divisor `n - 1`. For both divisors the printed bound is less than `0.0126`, and the change of a common record at `-1` is more than `0.0162`
+**The inequality as printed fails for these parameters and this reading:** the dimension 1 and `n = 1000`, with 100 records at `-1` and 900
+records at `1`. One record moves from `1` to `-1`. The smaller standard deviation is `0.6` for the divisor `n` of the variance. For the
+divisor `n - 1` it is approximately `0.6003` (numerical, not in Lean). For both divisors the printed bound is less than `0.0126`, and the change of a common record at `-1` is more than `0.0162`
 (`scaling_change_gt_printed`). The data are constructed. They are not the data of an experiment of the paper (not in Lean).
 
-**What stays valid.** The definition of standard scaling. The file has no corrected general bound. Numerical, not in Lean: the example has
+**What stays valid.** The definition of standard scaling. The example says nothing about a scaling with clipping after it, about a standard
+deviation of zero, or about the privacy of a later training. Numerical, not in Lean: the example has
 the change `0.016547` and the printed bound `0.012593` for the divisor `n`, and `0.016539` and `0.012577` for the divisor `n - 1`.
+
+**A corrected bound (not in Lean).** Appendix C.4 of the paper uses `2/n` for the largest change of the variance and cites arXiv 1607.08554.
+That source (Appendix E, equation (E.1)) gives `(c₁ - c₀)²/n` for records in `[c₀, c₁]` and the divisor `n - 1`. For `[-1, 1]` this is `4/n`.
+With this value, the calculation of the paper gives the bound `4 / (s³ n) + 2 / (n s)` in dimension 1, for both divisors. For the example
+this is approximately `0.02185` and `0.02182` (numerical). We do not say that this bound is the best one.
 
 ## Modelling choices
 
 | Choice here | Relation to the paper |
 |---|---|
 | Dimension 1, records in `[-1, 1]` | the closed unit ball of the dimension 1 |
+| No clipping after the scaling | the formula of Appendix C.4. The scaled records can be outside the unit ball: in the example a value is `-3`. Section 3.2 of the paper defines the processing as a map into the unit ball or the empty value, so this point needs a separate treatment |
 | One record is replaced | as in the paper |
 | The divisor of the variance is `1000` or `999` | the paper says "sample variances" and gives no formula. The theorem holds for both divisors |
 | `s` is the minimum over the two data sets | the paper takes the minimum over a collection `L` of data sets. Here `L` contains the two data sets only, and the definition of the paper permits this |
@@ -29,11 +36,13 @@ the change `0.016547` and the printed bound `0.012593` for the divisor `n`, and 
 
 ## Limits
 
-The theorem is one example. It is not a statement about all standard deviations. The largest possible change is not in Lean.
+The theorem is one example. It is not a statement about all standard deviations. The largest possible change and a general upper bound are
+not in Lean.
 
 ## Earlier work
 
-In a literature search a source for this example, or a correction of the printed bound, was NOT FOUND.
+We did not find this example in earlier work. The corrected bound above follows easily from the sensitivity of the variance in
+arXiv 1607.08554.
 -/
 
 namespace DPLean.ScalingSensitivity

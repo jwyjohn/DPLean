@@ -43,8 +43,8 @@ All results are for `sT > 0` and `sq > 0`, and for one run that stops at the fir
   and `δ = 1/(N+1)` fails for some pair with mixed directions. The theorem gives no value of `N₀`.
 
 **Rule.** With Gaussian noise, pay for one Gaussian mechanism with the parameter `μ0` (or `μ1` for one direction) at the level `δ/(T+1)`.
-In this rule the budget depends on `T` only through the square root of a logarithm. A dependence on `T` cannot be removed if the query
-values are not bounded below (`one_le_of_forall_checks`). For Laplace noise a bound free of `T` is known (not in Lean here).
+In this rule the budget depends on `T` only through the square root of a logarithm. For fixed scales, no `ε` and `δ < 1` are
+valid for all `T` and all pairs with one direction, if the values `v t` are not bounded below (`one_le_of_forall_checks`). For Laplace noise a bound free of `T` is known (not in Lean here).
 
 ## The proof
 
@@ -64,7 +64,7 @@ event that the run stops in the second block.
 
 ## The bound without the number of checks: conditions
 
-`exists_collapse` uses query values that go to `-∞` with `T`. For non-negative queries, a threshold `≥ 0` and `sq ≥ √3 sT` a bound free of
+`exists_collapse` uses values `v t` (query minus public threshold) that go to `-∞` with `T`. For non-negative queries, a threshold `≥ 0` and `sq ≥ √3 sT` a bound free of
 `T` is known (arXiv 2402.06137, Theorem 7). This is no contradiction. The collapse is very slow. Numerical (not in Lean): for `sT = sq = 1`,
 blocks of `10⁴` checks and integer levels from `-6` to `6`, the probabilities of `A` are approximately `0.84` and `0.16`.
 
@@ -78,37 +78,55 @@ Zhu and Wang. We read only version v1 on arXiv, not the proceedings version. The
 |---|---|
 | Noise | `2/ε₀` (threshold) and `4/ε₀` (queries) are standard deviations, as in Section 2 of the paper |
 | Neighbours | the printed relation `|q₁[i] - q₂[i]| ≤ 1` for each `i`; mixed directions are allowed |
-| Query values | real numbers; `v t` is the query minus the public threshold |
+| Query values | real numbers; `v t` is the query minus the public threshold. The verification language of the paper has a finite set of rational inputs |
 | Output | the index of the first positive answer, or "never"; this is the same information as the printed vector of bits |
 | Tie `v t + y_t = z` | counts as a positive answer; it has probability zero |
 
 * *What stays valid.* The constants `5/32` and `√5/2` are exactly those of `approx_same_scales`. So the theorem is true when all queries move
   in the same direction (for example counts, one person added).
-* *Mixed directions.* The inequality as printed fails for suitable parameters: `same_scales_fail_mixed`, for each `ε₀ > 0`, `δ = 1/(N+1)`
-  and each large even `N`. Numerical (not in Lean): at `ε₀ = 8` and `N = 800` one pair has `P(A) - e^ε P'(A) ≈ 1.09 δ`.
-  The failing pairs have real query values, some of them below the threshold by several units for large `N`. The experiments of the paper
-  use queries in `{0,1}`. The theorem does not treat that case, and a small numerical search with two blocks found no failure there.
+* *Mixed directions.* The inequality as printed fails for these parameters and this reading: `same_scales_fail_mixed`, for each `ε₀ > 0`,
+  `δ = 1/(N+1)`, each large even `N`, and `ε` equal to the least printed budget. Numerical (not in Lean): `ε₀ = 8` and two blocks of `400`
+  checks, with the values `-0.776` and `-1.040` for `v`, and `0.224` and `-2.040` for `v'`. The least printed budget is `≈ 33.13`, and the
+  event "stop in the second block" has `P(A) - e^ε P'(A) ≈ 1.09 δ`. The failing pairs of the theorem have real query values, some of them
+  below the threshold by several units for large `N`.
+* *Queries in `{0,1}`, mixed directions.* `same_scales_fail_mixed` does not treat this case. Numerical (not in Lean): the inequality as
+  printed also fails for some parameters of this case. Take the public threshold `3`, `ε₀ = 4`, a first block of `10⁸` checks (query `0`
+  against `1`), a second block of `10⁵` checks (query `1` against `0`), `N = 100100000` and `δ = 1/(N+1)`. The least printed budget is
+  `≈ 21.69`, and the event "stop in the second block" has `P(A) ≈ 3.87e-8`, `P'(A) ≈ 4.89e-18` and `P(A) - e^ε P'(A) ≈ 2.58 δ`. The
+  threshold `3` is above the range of the query values, and these parameters are far from the experiments of the paper. The file
+  `DPLean/Selection/GaussianThresholdBinary.lean` proves the failure for queries in `{0,1}`, each `ε₀ > 0`, all large `N` and a public
+  threshold above `1` that grows with `N` (`same_scales_fail_binary`). No Lean theorem treats a public threshold in `[0, 1]`.
+  Numerical (not in Lean): the inequality as printed also fails for the public threshold `1` (`ε₀ = 12`, blocks of `10⁹` and `10³`
+  checks: excess about `1.49 δ`) and for the threshold `1/2` (`ε₀ = 32`, blocks of `5 * 10¹⁴` and `3` checks: about `5.2 δ`).
+  OPEN here: queries in `{0,1}` with the public threshold `0` (the threshold of the worked example of that paper), and small `ε₀`
+  with a threshold in `[0, 1]`.
 * *A valid replacement* for mixed directions is `approx_mixed_scales`, with the constants `1/4` and `√2`.
-* At the parameters of the SVT-Gauss runs of that paper (`ε₀ = 0.5`, `δ = 0.01`, `N ≤ 25`, budget `1.24`) the printed inequality is true,
-  also for mixed directions: there the bound of `prob_le_mixed` is approximately `0.0009` for `N = 25` (numerical). The budget `1.24`
-  comes from the printed theorem, but the verification algorithm does not use the theorem.
+* At the parameters of the SVT-Gauss runs of that paper (`ε₀ = 0.5`, `δ = 0.01`, `N ≤ 25`) the printed inequality is true, also for
+  mixed directions: for `N = 25` the bound of `prob_le_mixed` is approximately `0.00093` at the least printed budget `1.2387`, and
+  `0.00092` at the budget `1.24` of the runs (numerical, not in Lean). The runs use inputs in `{0,1}`: all pairs up to `N = 5`, and one
+  pair, with one direction, up to `N = 25`. The budget `1.24` is the least printed budget, rounded up, but the verification algorithm does not use the theorem.
 
 ## Limits
 
-* The query values are fixed numbers. A query that is chosen from the earlier outputs needs no other argument, because the only earlier
-  output at check `t` is "not stopped". This remark is not a Lean theorem.
-* The bounds `prob_le_mixed` and `prob_le_same` are not tight for small `T` (numerical).
-* The file has no lower bound that shows a logarithmic growth in `T`. It proves only that a bound free of `T` is not possible.
+* The query values are fixed numbers. A query that is chosen from the earlier outputs and from independent public randomness needs no other
+  argument, if the pair keeps its relation, because the only earlier output at check `t` is "not stopped". A query that uses the hidden
+  noisy values is outside the file. This remark is not a Lean theorem.
+* The bounds `prob_le_mixed` and `prob_le_same` are not tight for small `T`. For `T = 1` only the difference of the two noises matters, so
+  the largest excess over all pairs is `δ_μ(ε)` with `μ = 1/√(sT² + sq²)` (by hand, not in Lean).
+* The file has no lower bound that shows a logarithmic growth in `T`. It proves only this: for fixed scales and values `v t` without a
+  lower bound, a bound free of `T` with `δ < 1` is not possible.
 
 ## Earlier work
 
-* KNOWN: a Rényi bound with a moment of the stopping time; this time is at most the number of checks (Zhu and Wang, NeurIPS 2020, as
-  restated in arXiv 2402.06137, Theorem 6). We read only this restatement. We did not read the NeurIPS paper or its appendix, so the
-  appendix can contain a remark on the statements of this file. `prob_le_mixed` FOLLOWS EASILY from the known method. We did not find it
-  in this form.
+* KNOWN: a Rényi bound with a moment of the conditional mean of the stopping time, given the threshold noise (Zhu and Wang, NeurIPS 2020,
+  as restated in arXiv 2402.06137v2, Theorem 6). We read only this restatement and the abstract of the NeurIPS paper. We did not read its
+  body or its appendix, so they can contain a remark on the statements of this file. `approx_mixed` FOLLOWS EASILY from this bound: the
+  conditional mean is at most `T + 1`; let the order of the moment go to infinity and use the usual conversion (by hand, not in Lean).
+  We did not find the sum of Gaussian profiles of `prob_le_mixed` in this form.
 * FOLLOWS from a general lower bound: for fixed scales `sT`, `sq` there is a constant `δ₀ > 0` such that no guarantee `(ε, δ₀)` with
   `ε ≤ 1/2` holds for all `T`. The source is arXiv 2403.00028v2, Theorems 7 (`ε = 0.1`) and 13 (`ε = 1/2`), on the threshold monitor
-  problem. The step to this mechanism is ours and is not in Lean.
+  problem. The step to this mechanism is ours and is not in Lean: the queries are the running counts, and the public threshold is `3k/4`
+  for the parameter `k` of that problem.
 * We did not find: the limit `δ → 1` for each `ε` and each pair of scales (`exists_collapse`), or a comment on the printed theorem above.
   The search is not complete.
 -/
