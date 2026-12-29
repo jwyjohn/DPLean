@@ -14,7 +14,7 @@ fixed. Both the mean and the population standard deviation are computed again.
 | Sampling | One full batch, no sampling |
 | Scores | One arbitrary vector per rollout, clipped to the ball of radius `C` |
 | Coefficient | `white c` subtracts the mean and divides by the deviation plus `c` |
-| Construction | Multiply each clipped score by its coefficient, sum and divide by public `G` |
+| Construction | Multiply each clipped score by its coefficient, sum and divide by public `G` (or by the current rollout count, only in the part on a positive stabiliser) |
 
 Zero deviation gives zero coefficients. The statistic `change c x` is the sum of the absolute
 changes in coefficients, with zeros on the deleted block in the smaller batch.
@@ -42,6 +42,53 @@ changes in coefficients, with zeros on the deleted block in the smaller batch.
   `N(0, σ² I)`. For real `μ` it is `μ`-GDP iff `(C/G) signBound m r / σ ≤ μ` for every
   disjoint nonempty pair `S,U` with `P #S #U`.
 
+## With a positive stabiliser
+
+* For finite rollout types, real rewards and `c`, a real normed space and `C ≥ 0`,
+  `transfer_divisors` bounds the distance between updates by `C` times the sum of
+  absolute differences of the divided coefficients. This holds for all real divisors,
+  with zero division giving zero. For every vector `e` of norm `C`, scores `±e` attain
+  the bound. With a common public `G > 0`, `transfer_public` gives
+  `(C/G) changeR 1 c x`. With `m > 0`, `transfer_counts` uses divisors `n,m` and gives
+  `(C/m) changeR (m/n) c x`. Here `changeR` scales the full coefficients by `ρ`
+  before subtraction. For all real `c` and rewards, `changeR_one` recovers `change`.
+* For `m,r ≥ 1`, rewards in `[0,1]`, `c ≥ 0` and `ρ = 1` or `ρ = m/n`,
+  `changeR_le_stabBound` gives the closed-form upper bound `stabBound m r c ρ`.
+  Over the same sign sums as `signBound`, multiply the retained square root by
+  `(1 - √(2ρc/(1+2c)))²` and the pooled square root by `ρ/(1+2c)` before maximising.
+  For all natural `m,r`, `stabBound_zero` gives `stabBound m r 0 1 = signBound m r`.
+  Thus the public bound is sharp at `c = 0` for positive sizes by `sign_isLUB`.
+* For the same two ratios, even positive sizes, `c > 0` and `0 < h ≤ 1/2`,
+  `exists_stab_witness` gives equal halves at `1/2 ± h` on the retained block and
+  at zero and one on the deleted block. With `D = √((mh²+r/4)/n)`, its change is
+  `mh(1/(h+c) - ρ/(D+c)) + ρr/(2(D+c))`. Under the same conditions,
+  `exists_stab_lower` takes `D₀ = √(r/n)/2` and `h = √(c(D₀+c)/ρ) - c`.
+  The change is at least `m(1 - √(ρc/(D₀+c)))² + ρr/(2(D+c))`.
+* For `G ≥ 1` rollouts per prompt, `c,C ≥ 0`, rewards in `[0,1]`, real `μ`, `σ > 0`
+  and a finite dimensional real inner product space with its Borel measurable space,
+  `stab_patient_gdp` gives `μ`-GDP for one full batch update with noise `N(0, σ² I)`
+  after division. For every disjoint nonempty pair `S,U` with `P #S #U`, require
+  `(C/b) stabBound m r c ρ ≤ μσ`, where `m = #S * G` and `r = #U * G`.
+  The public choice uses `(b,ρ) = (G,1)`. Actual counts use `(m,m/n)`.
+
+The proof uses `D ≤ 1/2` for the full deviation and keeps the factor `D/(D+c)`
+in the pooled estimate. Completing a square bounds the retained term.
+If deletion raises the deviation with the public divisor, the sum of squared
+changes is at most `r(D/(D+c))²`.
+
+Not in Lean. For `c > 0` a hand argument reduces the maximum to rewards with at most
+two levels per block. This gives finitely many nonconvex problems. A feasible value
+from numerical optimisation is a lower estimate and can give too little noise.
+Numerical only. For both divisors, at the tested `c ≤ 10⁻⁴` the upper bound was
+at most 7 per cent above the numerical maximum in the comparisons for
+`(n,r) = (512,16), (512,1), (64,4)`. For `c = 10⁻²` and `(n,r) = (512,1)`
+it was about 2.1 times the numerical maximum.
+
+Not in Lean. The loss of the per-record bound with shared batch statistics is known.
+The within-prompt guarantee of arXiv 2610.07212v1, Theorem 1, is unaffected.
+Proposition 6 of arXiv 2403.13041v4 concerns one common scaled point.
+We did not find the stabilised deletion bound in the search of 29 December 2026.
+
 ## Proof
 
 The inner product of the two whitened vectors is nonnegative. If deletion raises the
@@ -63,12 +110,21 @@ feasible splits the noise depends on the maximum over that family. For even posi
 `m,r` and real rewards in `[0,1]`, whitening with `c = 0` costs the order of the whole batch.
 With `G ≥ 1` and a vector of norm `C`, the supremum lies between `n C/G` and `√2 n C/G`.
 This is a worst case: the score vectors are free, and the approaching rewards are almost
-constant on the retained block. A positive stabiliser can make the change much smaller for
-such rewards.
+constant on the retained block. For fixed rewards of this kind a positive stabiliser can make
+the change much smaller, but the worst rewards then change too. Numerical only: for
+`n ∈ {64, 256, 512}` and `r ∈ {1, 4, 16}` the maximum was at most 0.1 per cent below its value at
+`c = 0` for `c = 10⁻⁸`, and 1.5 to 8.9 per cent below it for `c = 10⁻⁴`, for both divisors.
+Division by the actual count is therefore no remedy: for `(n,r) = (512,16)` and `c = 10⁻⁴`
+the numerical maximum was `142.444 C` with public `G = 4` and `1.1428 C` with the actual counts.
+With the actual counts the whole update is smaller by the factor `G/m = 4/496`, so the change
+relative to the update is about the same.
 For comparison, `RewardBaseline.norm_clipThenCentre_sub_le` gives `2(1 - 1/N) C` for
 deleting one prompt from `N ≥ 2` prompts. Here `N` counts prompts and `n` counts rollouts.
 Numerical only: for a patient with 4 of 128 prompts, `G = 4` and rewards in `[0,1]`, centring
 alone changes the update by at most `7.75 C`, against the supremum `148.2552 C` with whitening.
+Practical rule: compute the reward statistics inside one prompt group or inside the patient's
+own rollouts, or use public statistics. Then deleting a patient does not change the
+coefficients of the other rollouts.
 
 Numerical only. The sign value was nondecreasing in each size separately for
 `1 ≤ m < 70` and `1 ≤ r < 40`. At fixed `n = 3` it decreases from `3.4142` for `r = 1`
@@ -76,8 +132,12 @@ to `2.8284` for `r = 2`. For `m = 496`, `r = 16`, `G = 4` and `c = 0` the binary
 values divided by `G` are about `44.5421` and `148.2552`.
 
 Not in Lean. By hand, the supremum for real rewards is attained for `m = 1` and is not
-attained for `m ≥ 2`. This file does not prove that, give a sharp real
-bound for positive stabilisers, or cover correlated score constraints, private divisors,
+attained for `m ≥ 2`. This attainment claim concerns `c = 0` and remains open in Lean.
+For positive stabilisers the file gives an upper bound for both divisors and
+witnesses for even positive sizes.
+For positive stabilisers the exact maximum is not in Lean, and the numerical comparisons above indicate that the upper bound is not sharp.
+The results do not cover the sample deviation (divisor `n - 1`), a stabiliser under the root,
+private divisors other than the rollout count, correlated score constraints,
 repeated updates or sampling.
 
 ## Earlier work (not in Lean)
@@ -1137,6 +1197,588 @@ theorem patient_gdp_iff [Nontrivial E] (P : ℕ → ℕ → Prop) {C σ μ : ℝ
   exact hg
 
 end Gaussian
+
+/-! ### With a positive stabiliser -/
+
+section Stabilised
+
+/-- Scale the full coefficients by `ρ` and pad the retained ones with zeros. -/
+def diffR (ρ c : ℝ) (x : M ⊕ R → ℝ) (i : M ⊕ R) : ℝ :=
+  ρ * white c x i - Sum.elim (white c (x ∘ Sum.inl)) (fun _ => 0) i
+
+/-- Coefficient change in units of the retained divisor. -/
+def changeR (ρ c : ℝ) (x : M ⊕ R → ℝ) : ℝ := ∑ i, |diffR ρ c x i|
+
+omit [Nonempty M] in
+theorem changeR_one (c : ℝ) (x : M ⊕ R → ℝ) : changeR 1 c x = change c x := by
+  simp only [changeR, diffR, one_mul, change, whiteDiff]
+
+section Divisors
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- Clip each score, weight it by the whitened reward, then divide the sum by `b`. -/
+def whiteUpdate (C b c : ℝ) (x : I → ℝ) (g : I → E) : E :=
+  b⁻¹ • ∑ i, white c x i • clip C (g i)
+
+/-- A uniform bound on the update distance, attained by opposite scores for each eligible `e`. -/
+def Transfers (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (C b₁ b₂ c : ℝ) (x : M ⊕ R → ℝ) (B : ℝ) : Prop :=
+  let f := fun g : M ⊕ R → E =>
+    ‖whiteUpdate C b₁ c x g - whiteUpdate C b₂ c (x ∘ Sum.inl) (g ∘ Sum.inl)‖
+  (∀ g, f g ≤ B) ∧ ∀ e : E, ‖e‖ = C → ∃ g, (∀ i, g i = e ∨ g i = -e) ∧ f g = B
+
+omit [Nonempty M] in
+/-- Two divisors and arbitrary real rewards and stabiliser. Division by zero gives zero. -/
+theorem transfer_divisors (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {C : ℝ} (hC : 0 ≤ C) (b₁ b₂ c : ℝ) (x : M ⊕ R → ℝ) :
+    Transfers E C b₁ b₂ c x (C * ∑ i, |white c x i / b₁ -
+      Sum.elim (white c (x ∘ Sum.inl)) (fun _ => 0) i / b₂|) := by
+  let a := Sum.elim (white c (x ∘ Sum.inl)) (fun _ : R => (0 : ℝ))
+  let d := fun i => white c x i / b₁ - a i / b₂
+  have hd (g : M ⊕ R → E) :
+      whiteUpdate C b₁ c x g - whiteUpdate C b₂ c (x ∘ Sum.inl) (g ∘ Sum.inl) =
+        ∑ i, d i • clip C (g i) := by
+    have ha : ∑ i, a i • clip C (g i) =
+        ∑ j, white c (x ∘ Sum.inl) j • clip C (g (.inl j)) := by
+      rw [Fintype.sum_sum_type]
+      simp [a]
+    simp only [whiteUpdate, d, sub_smul, sum_sub_distrib, div_eq_inv_mul, mul_smul,
+      ← smul_sum, ha, Function.comp_apply]
+  constructor
+  · intro g
+    dsimp only
+    rw [hd, mul_sum]
+    refine (norm_sum_le _ _).trans (sum_le_sum fun i _ => ?_)
+    rw [norm_smul, Real.norm_eq_abs, mul_comm C]
+    exact mul_le_mul_of_nonneg_left (norm_clip_le hC _) (abs_nonneg _)
+  · intro e he
+    let g := fun i => if 0 ≤ d i then e else -e
+    refine ⟨g, fun i => by unfold g; split <;> simp, ?_⟩
+    have heq (i) : d i • clip C (g i) = |d i| • e := by
+      unfold g
+      split_ifs with hi
+      · rw [clip_of_norm_le he.le, abs_of_nonneg hi]
+      · rw [clip_of_norm_le (by rw [norm_neg, he]), abs_of_neg (not_le.mp hi), neg_smul, smul_neg]
+    dsimp only
+    rw [hd, sum_congr rfl fun i _ => heq i, ← sum_smul, norm_smul,
+      Real.norm_of_nonneg (by positivity), he, mul_comm]
+
+omit [Nonempty M] in
+private theorem scaled_transfer (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {C b₁ b₂ : ℝ} (hC : 0 ≤ C) (hb₂ : 0 < b₂) (c : ℝ) (x : M ⊕ R → ℝ) :
+    Transfers E C b₁ b₂ c x (C / b₂ * changeR (b₂ / b₁) c x) := by
+  have he (u v : ℝ) : u / b₁ - v / b₂ = (b₂ / b₁ * u - v) / b₂ := by
+    rw [sub_div, div_mul_eq_mul_div, mul_div_assoc, mul_div_cancel_left₀ _ hb₂.ne']
+  simpa only [he, abs_div, abs_of_pos hb₂, ← sum_div, changeR, diffR, ← mul_div_assoc,
+    div_mul_eq_mul_div] using transfer_divisors E hC b₁ b₂ c x
+
+omit [Nonempty M] in
+/-- The public divisor is the same for both batches. -/
+theorem transfer_public (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {C G : ℝ} (hC : 0 ≤ C) (hG : 0 < G) (c : ℝ) (x : M ⊕ R → ℝ) :
+    Transfers E C G G c x (C / G * changeR 1 c x) := by
+  simpa only [div_self hG.ne'] using scaled_transfer E (b₁ := G) hC hG c x
+
+/-- Each batch uses its own rollout count. -/
+theorem transfer_counts (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {C : ℝ} (hC : 0 ≤ C) (c : ℝ) (x : M ⊕ R → ℝ) :
+    Transfers E C (countR (M ⊕ R)) (countR M) c x
+      (C / countR M * changeR (countR M / countR (M ⊕ R)) c x) :=
+  scaled_transfer E hC (count_pos M) c x
+
+end Divisors
+
+/-- The sign value uses two different factors for the retained and pooled fluctuations. -/
+def stabScore (m r c ρ s t : ℝ) : ℝ :=
+  (1 - √(2 * ρ * c / (1 + 2 * c))) ^ 2 * √(m ^ 2 - s ^ 2) +
+    ρ / (1 + 2 * c) * √((m + r) * (r + s ^ 2 / m) - (s + t) ^ 2)
+
+/-- Finite upper bound indexed by the counts of positive signs. -/
+def stabBound (m r : ℕ) (c ρ : ℝ) : ℝ :=
+  univ.sup' univ_nonempty fun p : Fin (m + 1) × Fin (r + 1) =>
+    stabScore m r c ρ (2 * (p.1.val : ℝ) - m) (2 * (p.2.val : ℝ) - r)
+
+/-- With the public divisor and zero stabiliser this gives the sign supremum. -/
+theorem stabBound_zero (m r : ℕ) : stabBound m r 0 1 = signBound m r := by
+  simp [stabBound, stabScore, signBound, signScore]
+
+private theorem gain_identity {d c a : ℝ} (hd : 0 ≤ d) (hc : 0 < c) (ha : 0 ≤ a) :
+    d * (1 / (d + c) - a) = (1 - √(a * c)) ^ 2 -
+      ((d + c) * √(a * c) - c) ^ 2 / (c * (d + c)) := by
+  have h : 0 < d + c := by positivity
+  rw [sub_sq, sub_sq, mul_pow, Real.sq_sqrt (mul_nonneg ha hc.le)]
+  field_simp
+  ring
+
+private theorem retained_gain {d D c ρ : ℝ} (hd : 0 ≤ d) (hD : D ≤ 1 / 2)
+    (hDc : 0 < D + c) (hc : 0 ≤ c) (hρ : 0 ≤ ρ) :
+    d * (1 / (d + c) - ρ / (D + c)) ≤ (1 - √(2 * ρ * c / (1 + 2 * c))) ^ 2 := by
+  have h := div_le_div_of_nonneg_left hρ hDc (add_le_add_left hD c)
+  refine (mul_le_mul_of_nonneg_left (sub_le_sub_left h _) hd).trans ?_
+  rcases hc.eq_or_lt with e | e
+  · rw [← e]
+    simp only [add_zero, mul_zero, zero_div, Real.sqrt_zero, sub_zero, one_pow]
+    rw [mul_sub, ← mul_div_assoc, mul_one]
+    exact (sub_le_self _ (by positivity)).trans (div_le_one_of_le₀ le_rfl hd)
+  · rw [gain_identity hd e (by positivity),
+      show ρ / (1 / 2 + c) * c = 2 * ρ * c / (1 + 2 * c) by field_simp]
+    exact sub_le_self _ (by positivity)
+
+private theorem sd_ratio_le {D c : ℝ} (hD : 0 ≤ D) (hu : D ≤ 1 / 2) (hc : 0 ≤ c) :
+    D / (D + c) ≤ 1 / (1 + 2 * c) := by
+  rcases (add_nonneg hD hc).eq_or_lt with e | e
+  · rw [← e, div_zero]
+    positivity
+  rw [div_le_div_iff₀ e (by positivity)]
+  nlinarith only [mul_le_mul_of_nonneg_right hu hc]
+
+private theorem sd_min_energy [Nonempty I] (x : I → ℝ) (a : ℝ) :
+    countR I * rewardSD x ^ 2 ≤ ∑ i, (x i - a) ^ 2 := by
+  have e (i) : (x i - a) ^ 2 = (x i - rewardMean x) ^ 2 +
+      2 * (rewardMean x - a) * (x i - rewardMean x) + (rewardMean x - a) ^ 2 := by ring
+  simp only [e, sum_add_distrib, ← mul_sum, centered_zero, mul_zero, add_zero, energy]
+  exact le_add_of_nonneg_right (sum_nonneg fun _ _ => sq_nonneg _)
+
+private theorem sd_half [Nonempty I] {x : I → ℝ} (hx : ∀ i, x i ∈ Set.Icc (0 : ℝ) 1) :
+    rewardSD x ≤ 1 / 2 := by
+  apply le_of_sq_le_sq _ (by norm_num)
+  apply (mul_le_mul_iff_right₀ (count_pos I)).mp
+  refine (sd_min_energy x (1 / 2)).trans ?_
+  have h (i) : (x i - 1 / 2) ^ 2 ≤ (1 / 2 : ℝ) ^ 2 := by
+    nlinarith [(hx i).1, (hx i).2]
+  simpa only [sum_const, card_univ, nsmul_eq_mul, countR] using
+    sum_le_sum (s := univ) (fun i _ => h i)
+
+private theorem count_slope [Nonempty R] (x : M ⊕ R → ℝ) {c : ℝ} (hc : 0 ≤ c) :
+    countR M / countR (M ⊕ R) * (rewardSD (leftPart x) + c) ≤ rewardSD x + c := by
+  have hm := count_pos M
+  have hn := count_pos (M ⊕ R)
+  have hmn : countR M ≤ countR (M ⊕ R) := by
+    rw [count_add]
+    exact le_add_of_nonneg_right (count_pos R).le
+  have hv : countR M * rewardSD (leftPart x) ^ 2 ≤ countR (M ⊕ R) * rewardSD x ^ 2 := by
+    rw [← energy x, Fintype.sum_sum_type]
+    exact (sd_min_energy (leftPart x) (rewardMean x)).trans
+      (le_add_of_nonneg_right (sum_nonneg fun _ _ => sq_nonneg _))
+  have hsd : countR M * rewardSD (leftPart x) ≤ countR (M ⊕ R) * rewardSD x := by
+    apply le_of_sq_le_sq _ (mul_nonneg hn.le (sd_nn x))
+    rw [mul_pow, mul_pow, sq (countR M), sq (countR (M ⊕ R)), mul_assoc, mul_assoc]
+    exact mul_le_mul hmn hv (by positivity) hn.le
+  rw [div_mul_eq_mul_div, div_le_iff₀' hn, mul_add, mul_add]
+  exact add_le_add hsd (mul_le_mul_of_nonneg_right hmn hc)
+
+private theorem centered_pair_le [Nonempty I] (w x : I → ℝ) :
+    |∑ i, w i * (x i - rewardMean x)| ≤ pairing w w * rewardSD x := by
+  have he : ∑ i, (w i - rewardMean w) * (x i - rewardMean x) =
+      ∑ i, w i * (x i - rewardMean x) := by
+    simp only [sub_mul]
+    rw [sum_sub_distrib, ← mul_sum, centered_zero, mul_zero, sub_zero]
+  rw [← he, self_pair]
+  have hi := count_pos I
+  apply le_of_sq_le_sq _ (mul_nonneg (Real.sqrt_nonneg _) (sd_nn _))
+  rw [sq_abs, mul_pow, Real.sq_sqrt (by positivity)]
+  refine (sum_mul_sq_le_sq_mul_sq _ _ _).trans ?_
+  rw [energy x]
+  exact le_of_eq (by ring)
+
+private theorem stab_weighted [Nonempty I] (w x : I → ℝ) {c : ℝ} (hc : 0 ≤ c)
+    (hu : rewardSD x ≤ 1 / 2) :
+    ∑ i, w i * white c x i ≤ pairing w w * (1 / (1 + 2 * c)) := by
+  have hd := sd_nn x
+  have hp : 0 ≤ pairing w w := by rw [self_pair]; positivity
+  refine (le_abs_self _).trans ?_
+  simp only [white, ← mul_div_assoc, ← sum_div, abs_div, abs_of_nonneg (add_nonneg hd hc)]
+  refine (div_le_div_of_nonneg_right (centered_pair_le w x) (add_nonneg hd hc)).trans ?_
+  rw [mul_div_assoc, mul_div_assoc]
+  exact mul_le_mul_of_nonneg_left (sd_ratio_le hd hu hc) hp
+
+private theorem stab_split (w x : M ⊕ R → ℝ) (ρ c : ℝ) :
+    let y := leftPart x
+    let Q := ∑ i, leftPart w i * (y i - rewardMean y)
+    ∑ i, w i * diffR ρ c x i =
+      -Q * (1 / (rewardSD y + c) - ρ / (rewardSD x + c)) +
+        ρ * ∑ i, pooled w i * white c x i := by
+  intro y Q
+  let z := Sum.elim (white c y) (fun _ : R => (0 : ℝ))
+  have hz : ∑ i, w i * z i = Q / (rewardSD y + c) := by
+    rw [Fintype.sum_sum_type]
+    simp only [z, Sum.elim_inl, Sum.elim_inr, mul_zero, sum_const_zero, add_zero,
+      white, ← mul_div_assoc, ← sum_div]
+    rfl
+  have he (i) : w i * diffR ρ c x i =
+      ρ * (w i * whiteDiff c x i) + (ρ - 1) * (w i * z i) := by
+    change w i * (ρ * white c x i - z i) =
+      ρ * (w i * (white c x i - z i)) + (ρ - 1) * (w i * z i)
+    ring
+  simp only [he, sum_add_distrib, ← mul_sum, hz, dot_split]
+  unfold Q y
+  ring
+
+private theorem stab_dot (w x : M ⊕ R → ℝ) {ρ c : ℝ} (hρ : 0 < ρ) (hc : 0 ≤ c)
+    (hu : rewardSD x ≤ 1 / 2) (hs : ρ * (rewardSD (leftPart x) + c) ≤ rewardSD x + c) :
+    ∑ i, w i * diffR ρ c x i ≤
+      (1 - √(2 * ρ * c / (1 + 2 * c))) ^ 2 * pairing (leftPart w) (leftPart w) +
+        ρ / (1 + 2 * c) * pairing (pooled w) (pooled w) := by
+  rw [stab_split]
+  refine add_le_add ?_ ((mul_le_mul_of_nonneg_left (stab_weighted (pooled w) x hc hu)
+    hρ.le).trans (le_of_eq (by ring)))
+  let y := leftPart x
+  let a := leftPart w
+  let Q := ∑ i, a i * (y i - rewardMean y)
+  have hd := sd_nn y
+  have hQ : |Q| ≤ pairing a a * rewardSD y := centered_pair_le a y
+  have ha : 0 ≤ pairing a a := by rw [self_pair]; positivity
+  change -Q * (1 / (rewardSD y + c) - ρ / (rewardSD x + c)) ≤ _ * pairing a a
+  rcases (add_nonneg hd hc).eq_or_lt with e | e
+  · have hz : rewardSD y = 0 := by linarith
+    rw [hz, mul_zero] at hQ
+    rw [abs_nonpos_iff.mp hQ, neg_zero, zero_mul]
+    positivity
+  have hD := (mul_pos hρ e).trans_le hs
+  have hsub : 0 ≤ 1 / (rewardSD y + c) - ρ / (rewardSD x + c) := by
+    rw [sub_nonneg, div_le_div_iff₀ hD e, one_mul]
+    exact hs
+  refine (mul_le_mul_of_nonneg_right ((neg_le_abs Q).trans hQ) hsub).trans ?_
+  rw [mul_assoc, mul_comm _ (pairing a a)]
+  exact mul_le_mul_of_nonneg_left (retained_gain hd hu hD hc hρ.le) ha
+
+private theorem stab_index (w : M ⊕ R → ℝ) (hw : ∀ i, |w i| = 1) (c ρ : ℝ) :
+    (1 - √(2 * ρ * c / (1 + 2 * c))) ^ 2 * pairing (leftPart w) (leftPart w) +
+      ρ / (1 + 2 * c) * pairing (pooled w) (pooled w) ≤
+        stabBound (Fintype.card M) (Fintype.card R) c ρ := by
+  have hm := count_pos M
+  have hn := count_pos (M ⊕ R)
+  obtain ⟨k, hk⟩ := sign_index (w := leftPart w) (fun i => hw (.inl i))
+  obtain ⟨l, hl⟩ := sign_index (w := fun j => w (.inr j)) (fun j => hw _)
+  rw [self_pair, self_pair, pooled_energy w hw, centered_energy,
+    sign_energy (w := leftPart w) (fun i => hw (.inl i)), mul_sub, mul_div_cancel₀ _ hm.ne',
+    ← sq (countR M), mul_sub, mul_div_cancel₀ _ hn.ne', count_add, hk, hl, stabBound]
+  refine le_sup'_of_le _ (mem_univ (k, l)) ?_
+  exact le_rfl
+
+private theorem stab_floor {m : ℕ} (hm : 0 < m) (r : ℕ) {c : ℝ} (hc : 0 ≤ c) :
+    1 / (1 + 2 * c) * √(((m : ℝ) + r) * r) ≤ stabBound m r c 1 := by
+  let k : Fin (m + 1) := ⟨m, by omega⟩
+  let l : Fin (r + 1) := ⟨r / 2, by omega⟩
+  unfold stabBound
+  refine le_sup'_of_le _ (mem_univ (k, l)) ?_
+  change _ ≤ stabScore m r c 1 (2 * (m : ℝ) - m) (2 * ((r / 2 : ℕ) : ℝ) - r)
+  rw [stabScore, show 2 * (m : ℝ) - m = m by ring, sub_self, Real.sqrt_zero, mul_zero,
+    zero_add, show (m : ℝ) ^ 2 / m = m by field_simp]
+  refine mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt ?_) (by positivity)
+  have h1 : (1 : ℝ) ≤ m := by exact_mod_cast hm
+  have ht1 : 2 * ((r / 2 : ℕ) : ℝ) ≤ r := by exact_mod_cast (show 2 * (r / 2) ≤ r by omega)
+  have ht2 : (r : ℝ) ≤ 2 * ((r / 2 : ℕ) : ℝ) + 1 := by
+    exact_mod_cast (show r ≤ 2 * (r / 2) + 1 by omega)
+  have hs : ((m : ℝ) + (2 * ((r / 2 : ℕ) : ℝ) - r)) ^ 2 ≤ (m : ℝ) ^ 2 := by
+    apply pow_le_pow_left₀ <;> linarith
+  nlinarith [show (0 : ℝ) ≤ m * (r : ℝ) by positivity]
+
+private theorem stab_drop [Nonempty R] (x : M ⊕ R → ℝ) {c : ℝ} (hc : 0 ≤ c)
+    (hu : rewardSD x ≤ 1 / 2) (hd : rewardSD x < rewardSD (leftPart x)) :
+    change c x ≤ stabBound (Fintype.card M) (Fintype.card R) c 1 := by
+  let y := leftPart x
+  have hx : 0 < rewardSD x := by
+    refine (sd_nn x).lt_of_ne fun e => ?_
+    have h : rewardSD (leftPart x) = 0 :=
+      sd_constant (a := rewardMean x) fun i => sd_zero e.symm (.inl i)
+    linarith
+  have hy : 0 < rewardSD y := hx.trans hd
+  have he : ∑ j, white c y j ^ 2 ≤
+      (∑ j, (y j - rewardMean y) ^ 2) / (rewardSD x + c) / (rewardSD y + c) := by
+    simp only [white, div_pow, ← sum_div]
+    rw [sq (rewardSD y + c), div_mul_eq_div_div]
+    exact div_le_div_of_nonneg_right
+      (div_le_div_of_nonneg_left (by positivity) (by positivity) (add_le_add_left hd.le _))
+      (by positivity)
+  let a := rewardSD x / (rewardSD x + c)
+  have ht : a ≤ rewardSD y / (rewardSD y + c) := by
+    unfold a
+    rw [div_le_div_iff₀ (by positivity) (by positivity)]
+    change rewardSD x < rewardSD y at hd
+    nlinarith only [mul_le_mul_of_nonneg_right hd.le hc]
+  have ha : 0 ≤ a := div_nonneg hx.le (by positivity)
+  have hl : (∑ i, white c x i ^ 2) ≤ countR R * a ^ 2 + ∑ j, white c y j ^ 2 := by
+    rw [energy_white, energy_white, count_add, add_mul, add_comm]
+    exact add_le_add le_rfl (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ ha ht _) (count_pos M).le)
+  have hsq : ∑ i, whiteDiff c x i ^ 2 ≤ countR R * a ^ 2 := by
+    rw [shift_energy]
+    change (∑ i, white c x i ^ 2) + (∑ j, white c y j ^ 2) -
+      2 * ((∑ j, (y j - rewardMean y) ^ 2) / (rewardSD x + c) / (rewardSD y + c)) ≤ _
+    linarith only [he, hl]
+  have hs := sq_sum_le_card_mul_sum_sq (s := univ) (f := fun i => |whiteDiff c x i|)
+  simp only [sq_abs, card_univ] at hs
+  refine le_trans ?_ (stab_floor (Fintype.card_pos (α := M)) (Fintype.card R) hc)
+  change _ ≤ 1 / (1 + 2 * c) * √((countR M + countR R) * countR R)
+  rw [← count_add]
+  refine le_trans ?_ (mul_le_mul_of_nonneg_right (sd_ratio_le hx.le hu hc) (Real.sqrt_nonneg _))
+  have hn := count_pos (M ⊕ R)
+  have hr := count_pos R
+  apply le_of_sq_le_sq _ (by positivity)
+  rw [mul_pow, Real.sq_sqrt (by positivity)]
+  refine hs.trans ((mul_le_mul_of_nonneg_left hsq hn.le).trans ?_)
+  unfold a
+  exact le_of_eq (by ring)
+
+private theorem white_ratio_range [Nonempty R] {ρ : ℝ}
+    (hρ : ρ = 1 ∨ ρ = countR M / countR (M ⊕ R)) : 0 < ρ ∧ ρ ≤ 1 := by
+  rcases hρ with rfl | rfl
+  · exact ⟨zero_lt_one, le_rfl⟩
+  refine ⟨div_pos (count_pos _) (count_pos _), div_le_one_of_le₀ ?_ (count_pos _).le⟩
+  rw [count_add]
+  exact le_add_of_nonneg_right (count_pos R).le
+
+/-- Unit interval rewards, nonnegative stabiliser, public divisor or actual counts. -/
+theorem changeR_le_stabBound [Nonempty R] {x : M ⊕ R → ℝ}
+    (hx : ∀ i, x i ∈ Set.Icc (0 : ℝ) 1) {c ρ : ℝ} (hc : 0 ≤ c)
+    (hρ : ρ = 1 ∨ ρ = countR M / countR (M ⊕ R)) :
+    changeR ρ c x ≤ stabBound (Fintype.card M) (Fintype.card R) c ρ := by
+  have hu := sd_half hx
+  by_cases hs : ρ * (rewardSD (leftPart x) + c) ≤ rewardSD x + c
+  · let w := fun i => if 0 ≤ diffR ρ c x i then (1 : ℝ) else -1
+    have hw : ∀ i, |w i| = 1 := by intro i; unfold w; split <;> norm_num
+    have e : changeR ρ c x = ∑ i, w i * diffR ρ c x i := by
+      apply sum_congr rfl
+      intro i _
+      unfold w
+      split_ifs with h
+      · rw [abs_of_nonneg h, one_mul]
+      · rw [abs_of_neg (not_le.mp h), neg_one_mul]
+    rw [e]
+    exact (stab_dot w x (white_ratio_range hρ).1 hc hu hs).trans (stab_index w hw c ρ)
+  rcases hρ with rfl | rfl
+  · rw [changeR_one]
+    exact stab_drop x hc hu (by linarith)
+  exact (hs (count_slope x hc)).elim
+
+/-- Both blocks have mean one half and constant distance from that mean within each block. -/
+def symmetricBatch (h : ℝ) (x : M ⊕ R → ℝ) : Prop :=
+  rewardMean (x ∘ Sum.inl) = 1 / 2 ∧ rewardMean (x ∘ Sum.inr) = 1 / 2 ∧
+    (∀ i, |x (.inl i) - 1 / 2| = h) ∧ ∀ j, |x (.inr j) - 1 / 2| = 1 / 2
+
+private theorem half_block [Nonempty I] (a : I → ℝ) (ha : ∀ i, |a i| = 1)
+    (hz : ∑ i, a i = 0) {h : ℝ} (hh : 0 ≤ h) :
+    let y := fun i => 1 / 2 + h * a i
+    rewardMean y = 1 / 2 ∧ (∀ i, |y i - 1 / 2| = h) ∧
+      ∑ i, (y i - 1 / 2) ^ 2 = countR I * h ^ 2 := by
+  intro y
+  have he (i) : |y i - 1 / 2| = h := by
+    unfold y
+    rw [add_sub_cancel_left, abs_mul, ha, abs_of_nonneg hh, mul_one]
+  refine ⟨?_, he, ?_⟩
+  · simp only [rewardMean, y, sum_add_distrib, ← mul_sum, hz, mul_zero, add_zero,
+      sum_const, card_univ, nsmul_eq_mul]
+    exact mul_div_cancel_left₀ _ (count_pos I).ne'
+  · have hs (i) : (y i - 1 / 2) ^ 2 = h ^ 2 := by rw [← sq_abs, he]
+    simp only [hs, sum_const, card_univ, nsmul_eq_mul, countR]
+
+/-- For even positive sizes, the retained rewards are one half plus or minus `h`.
+The deleted rewards are zero and one. The formula holds for both divisors. -/
+theorem exists_stab_witness (M R : Type*) [Fintype M] [Fintype R] [Nonempty M] [Nonempty R]
+    (hm : Even (Fintype.card M)) (hr : Even (Fintype.card R)) {c ρ h : ℝ}
+    (hc : 0 < c) (hρ : ρ = 1 ∨ ρ = countR M / countR (M ⊕ R))
+    (hh : 0 < h) (hu : h ≤ 1 / 2) :
+    let D := √((countR M * h ^ 2 + countR R / 4) / countR (M ⊕ R))
+    ∃ x : M ⊕ R → ℝ, (∀ i, x i ∈ Set.Icc (0 : ℝ) 1) ∧ symmetricBatch h x ∧
+      changeR ρ c x = countR M * h * (1 / (h + c) - ρ / (D + c)) +
+        ρ * countR R / (2 * (D + c)) := by
+  intro D
+  obtain ⟨a, ha, ea⟩ := half_signs M hm
+  obtain ⟨b, hb, eb⟩ := half_signs R hr
+  let y := fun i => 1 / 2 + h * a i
+  let z := fun j => 1 / 2 + (1 / 2) * b j
+  let x := Sum.elim y z
+  obtain ⟨hy, ay, ey⟩ := half_block a ha ea hh.le
+  obtain ⟨hz, az, ez⟩ := half_block b hb eb (h := 1 / 2) (by norm_num)
+  refine ⟨x, ?_, ⟨hy, hz, ay, az⟩, ?_⟩
+  · intro i
+    have hi : |x i - 1 / 2| ≤ 1 / 2 := by
+      cases i with
+      | inl j => exact (ay j).trans_le hu
+      | inr j => exact (az j).le
+    constructor <;> linarith [(abs_le.mp hi).1, (abs_le.mp hi).2]
+  have hm' := count_pos M
+  have hr' := count_pos R
+  have hn := count_pos (M ⊕ R)
+  have hx : rewardMean x = 1 / 2 := by
+    rw [rewardMean, Fintype.sum_sum_type, div_eq_iff hn.ne']
+    change (∑ i, y i) + ∑ j, z j = _
+    rw [← sum_mean y, ← sum_mean z, show rewardMean y = _ from hy,
+      show rewardMean z = _ from hz, count_add]
+    ring
+  have hd : rewardSD y = h := by
+    rw [rewardSD, show rewardMean y = _ from hy, ey, mul_div_cancel_left₀ _ hm'.ne',
+      Real.sqrt_sq hh.le]
+  have hD : rewardSD x = D := by
+    rw [rewardSD, hx, Fintype.sum_sum_type]
+    change √(((∑ i, (y i - 1 / 2) ^ 2) + ∑ j, (z j - 1 / 2) ^ 2) / _) = _
+    rw [ey, ez, show countR R * (1 / 2) ^ 2 = countR R / 4 by ring]
+  have hhD : h ≤ D := by
+    apply Real.le_sqrt_of_sq_le
+    rw [le_div_iff₀ hn, count_add]
+    nlinarith only [mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hh.le hu 2) hr'.le]
+  obtain ⟨hρ0, hρ1⟩ := white_ratio_range hρ
+  have hDc : 0 < D + c := add_pos (hh.trans_le hhD) hc
+  have hs : 0 ≤ 1 / (h + c) - ρ / (D + c) := by
+    rw [sub_nonneg, div_le_div_iff₀ hDc (by positivity), one_mul]
+    exact (mul_le_of_le_one_left (by positivity) hρ1).trans (add_le_add_left hhD _)
+  have hy' : rewardMean y = 1 / 2 := hy
+  have hl (i : M) : |diffR ρ c x (.inl i)| = h * (1 / (h + c) - ρ / (D + c)) := by
+    change |ρ * ((y i - rewardMean x) / (rewardSD x + c)) -
+      (y i - rewardMean y) / (rewardSD y + c)| = _
+    rw [hx, hy', hd, hD, show ρ * ((y i - 1 / 2) / (D + c)) - (y i - 1 / 2) / (h + c) =
+      -((y i - 1 / 2) * (1 / (h + c) - ρ / (D + c))) by ring, abs_neg, abs_mul,
+      show |y i - 1 / 2| = h from ay i, abs_of_nonneg hs]
+  have hrw (j : R) : |diffR ρ c x (.inr j)| = ρ * ((1 / 2) / (D + c)) := by
+    change |ρ * ((z j - rewardMean x) / (rewardSD x + c)) - 0| = _
+    rw [sub_zero, hx, hD, abs_mul, abs_div, abs_of_pos hρ0, abs_of_pos hDc,
+      show |z j - 1 / 2| = 1 / 2 from az j]
+  rw [changeR, Fintype.sum_sum_type]
+  simp only [hl, hrw, sum_const, card_univ, nsmul_eq_mul]
+  change countR M * _ + countR R * _ = _
+  rw [div_mul_eq_div_div]
+  ring
+
+/-- The chosen retained spread gives a lower bound whenever it lies in `(0, 1/2]`. -/
+theorem exists_stab_lower (M R : Type*) [Fintype M] [Fintype R] [Nonempty M] [Nonempty R]
+    (hm : Even (Fintype.card M)) (hr : Even (Fintype.card R)) {c ρ : ℝ}
+    (hc : 0 < c) (hρ : ρ = 1 ∨ ρ = countR M / countR (M ⊕ R)) :
+    let D₀ := √(countR R / countR (M ⊕ R)) / 2
+    let h := √(c * (D₀ + c) / ρ) - c
+    let D := √((countR M * h ^ 2 + countR R / 4) / countR (M ⊕ R))
+    0 < h → h ≤ 1 / 2 → ∃ x : M ⊕ R → ℝ, (∀ i, x i ∈ Set.Icc (0 : ℝ) 1) ∧
+      symmetricBatch h x ∧ countR M * (1 - √(ρ * c / (D₀ + c))) ^ 2 +
+        ρ * countR R / (2 * (D + c)) ≤ changeR ρ c x := by
+  intro D₀ h D hh hu
+  obtain ⟨x, hx, hsym, he⟩ := exists_stab_witness M R hm hr hc hρ hh hu
+  refine ⟨x, hx, hsym, ?_⟩
+  have hm' := count_pos M
+  have hr' := count_pos R
+  have hn := count_pos (M ⊕ R)
+  have hrho := (white_ratio_range hρ).1
+  have h0 : 0 ≤ D₀ := by unfold D₀; positivity
+  have hDc := add_pos_of_nonneg_of_pos h0 hc
+  have hD : D₀ ≤ D := by
+    apply Real.le_sqrt_of_sq_le
+    unfold D₀
+    rw [div_pow, Real.sq_sqrt (by positivity)]
+    calc
+      _ = countR R / 4 / countR (M ⊕ R) := by ring
+      _ ≤ _ := div_le_div_of_nonneg_right (le_add_of_nonneg_left (by positivity)) hn.le
+  have hz : (h + c) * √(ρ / (D₀ + c) * c) = c := by
+    unfold h
+    rw [sub_add_cancel, ← Real.sqrt_mul (by positivity),
+      show c * (D₀ + c) / ρ * (ρ / (D₀ + c) * c) = c ^ 2 by field_simp,
+      Real.sqrt_sq hc.le]
+  have hg := gain_identity hh.le hc (show 0 ≤ ρ / (D₀ + c) by positivity)
+  rw [hz, sub_self, zero_pow (by decide : 2 ≠ 0), zero_div, sub_zero, div_mul_eq_mul_div] at hg
+  rw [he, ← hg, mul_assoc (countR M) h]
+  refine add_le_add_left (mul_le_mul_of_nonneg_left
+    (mul_le_mul_of_nonneg_left (sub_le_sub_left ?_ _) hh.le) hm'.le) _
+  exact div_le_div_of_nonneg_left hrho.le hDc (add_le_add_left hD _)
+
+section StabilisedGaussian
+
+variable {ι E : Type*} [DecidableEq ι] {G : ℕ} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+
+/-- Use the current rollout count when `actual` is true and the public `G` otherwise. -/
+def stabPatientUpdate (actual : Bool) (C c : ℝ) (a : Batch ι E G) : E :=
+  whiteUpdate C (if actual then countR (Rolls a.prompts G) else G) c
+    (singleBlock a.prompts a.reward) (singleBlock a.prompts a.score)
+
+/-- Upper bound for the change of the update for one allowed pair of rollout counts. -/
+def stabSensitivity (actual : Bool) (G m r : ℕ) (C c : ℝ) : ℝ :=
+  if actual then C / m * stabBound m r c ((m : ℝ) / (m + r : ℕ))
+  else C / G * stabBound m r c 1
+
+private theorem whiteUpdate_union {S U : Finset ι} (h : Disjoint S U) (C b c : ℝ)
+    (x : ι → Fin G → ℝ) (g : ι → Fin G → E) :
+    whiteUpdate C b c (singleBlock (S ∪ U) x) (singleBlock (S ∪ U) g) =
+      whiteUpdate C b c (blocks S U x) (blocks S U g) := by
+  have hn : countR (Rolls (S ∪ U) G) = countR (Rolls S G ⊕ Rolls U G) := by
+    simp [countR, Rolls, card_union_of_disjoint h, add_mul]
+  have hm : rewardMean (singleBlock (S ∪ U) x) = rewardMean (blocks S U x) := by
+    rw [rewardMean, rewardMean, hn, single_sum, blocks_sum h]
+  let f := fun i j => (x i j - rewardMean (blocks S U x)) ^ 2
+  have hd : rewardSD (singleBlock (S ∪ U) x) = rewardSD (blocks S U x) := by
+    have e (i) : (blocks S U x i - rewardMean (blocks S U x)) ^ 2 = blocks S U f i := by
+      cases i <;> rfl
+    simp only [rewardSD, hn, hm, e, blocks_sum h]
+    rw [← single_sum (S ∪ U) f]
+    rfl
+  let v := fun i j =>
+    ((x i j - rewardMean (blocks S U x)) / (rewardSD (blocks S U x) + c)) • clip C (g i j)
+  have ev (i) : white c (blocks S U x) i • clip C (blocks S U g i) = blocks S U v i := by
+    cases i <;> rfl
+  rw [whiteUpdate, whiteUpdate, sum_congr rfl fun i _ => ev i, blocks_sum h,
+    ← single_sum (S ∪ U) v]
+  simp only [white, hm, hd]
+  rfl
+
+private theorem stab_removal {C c Δ : ℝ} (actual : Bool) (hC : 0 ≤ C) (hc : 0 ≤ c)
+    (hG : 0 < G) {P : ℕ → ℕ → Prop}
+    (hΔ : ∀ S U : Finset ι, allowedPair P S U →
+      stabSensitivity actual G (#S * G) (#U * G) C c ≤ Δ)
+    {a b : Batch ι E G} (h : patientRemoval P a b) :
+    dist (stabPatientUpdate actual C c a) (stabPatientUpdate actual C c b) ≤ Δ := by
+  obtain ⟨U, hp, e, hx, he⟩ := h
+  have := hp.1.coe_sort
+  have := hp.2.1.coe_sort
+  have : NeZero G := ⟨hG.ne'⟩
+  have hn : countR (Rolls (b.prompts ∪ U) G) = countR (Rolls b.prompts G ⊕ Rolls U G) := by
+    simp [countR, Rolls, card_union_of_disjoint hp.2.2.1, add_mul]
+  have hr : singleBlock b.prompts b.reward = singleBlock b.prompts a.reward := by
+    funext i
+    exact congrFun (he i.1 i.1.property).1 i.2
+  have hg : singleBlock b.prompts b.score = singleBlock b.prompts a.score := by
+    funext i
+    exact congrFun (he i.1 i.1.property).2 i.2
+  let x := blocks b.prompts U a.reward
+  let g := blocks b.prompts U a.score
+  have hx' (i) : x i ∈ Set.Icc (0 : ℝ) 1 := by
+    rw [e] at hx
+    rcases i with ⟨⟨j, hj⟩, k⟩ | ⟨⟨j, hj⟩, k⟩
+    · exact hx j (mem_union_left _ hj) k
+    · exact hx j (mem_union_right _ hj) k
+  have hb : stabSensitivity actual G (Fintype.card (Rolls b.prompts G))
+      (Fintype.card (Rolls U G)) C c ≤ Δ := by
+    simpa only [Rolls, Fintype.card_prod, Fintype.card_coe, Fintype.card_fin] using hΔ _ _ hp
+  rw [dist_eq_norm, stabPatientUpdate, stabPatientUpdate, e, hn, hr, hg, whiteUpdate_union hp.2.2.1]
+  refine le_trans ?_ hb
+  cases actual
+  · have hG' : 0 < (G : ℝ) := by positivity
+    exact ((transfer_public E hC hG' c x).1 g).trans
+      (mul_le_mul_of_nonneg_left (changeR_le_stabBound hx' hc (Or.inl rfl)) (by positivity))
+  · have hm := count_pos (Rolls b.prompts G)
+    have hle := ((transfer_counts E hC c x).1 g).trans
+      (mul_le_mul_of_nonneg_left (changeR_le_stabBound hx' hc (Or.inr rfl)) (by positivity))
+    unfold stabSensitivity
+    rw [← Fintype.card_sum]
+    exact hle
+
+variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+
+/-- Sufficient GDP budget for one noisy update with either divisor. -/
+theorem stab_patient_gdp (actual : Bool) (P : ℕ → ℕ → Prop) {C c σ μ : ℝ}
+    (hC : 0 ≤ C) (hc : 0 ≤ c) (hσ : 0 < σ) (hG : 0 < G)
+    (hΔ : ∀ S U : Finset ι, allowedPair P S U →
+      stabSensitivity actual G (#S * G) (#U * G) C c ≤ μ * σ) :
+    DP (whiteAdj P) (Curve.gdp μ)
+      (noisyRelease hσ (stabPatientUpdate (ι := ι) (E := E) (G := G) actual C c)) := by
+  have hs : Sens (whiteAdj P) (μ * σ)
+      (stabPatientUpdate (ι := ι) (E := E) (G := G) actual C c) := by
+    rintro a b (hab | hba)
+    · exact stab_removal actual hC hc hG hΔ hab
+    · rw [dist_comm]
+      exact stab_removal actual hC hc hG hΔ hba
+  have hg := gaussian_mechanism_gdp _ σ hσ (isoGaussian_isGDPNoise hσ) hs
+  rw [mul_div_cancel_right₀ _ hσ.ne'] at hg
+  exact hg
+
+end StabilisedGaussian
+
+end Stabilised
 
 end
 

@@ -313,6 +313,12 @@ import DPLean.PostTraining.WhiteningPatientUnit
 import DPLean.Selection.FixedNoisyReference
 import DPLean.Sampling.LifetimePrivateRates
 import DPLean.Prediction.PairSelectionOrderTwo
+import DPLean.Selection.GaussianWinnerAllScores
+import DPLean.PostTraining.ComparisonGraphLaplace
+import DPLean.Prediction.IndividualFilterRetrieval
+import DPLean.DataPipeline.SuccessiveTokenBatches
+import DPLean.MultiAttribution.FrequencyClippingMechanism
+import DPLean.Sampling.CappedSamplerComparison
 
 /-!
 # DPLean

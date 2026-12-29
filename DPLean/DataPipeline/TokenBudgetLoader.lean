@@ -76,7 +76,10 @@ if `C > 0`: the old batch has at most `K - 1` records, so the change is at most
 The two token budget rules select one batch from the front of the list. If a
 loader cuts the whole list into successive batches, the bound does not apply to
 the later batches: they can lose and gain records at both ends, and the number
-of batches can change. The cost of a batch is the sum of the lengths. A cost
+of batches can change. `DPLean.DataPipeline.SuccessiveTokenBatches` bounds the
+change of the vector of the first `T` batch sums, for a fixed public `T`. The
+bound is exact for lengths in `[1, L]` with `1 ≤ L ≤ W` in a nontrivial space.
+The cost of a batch is the sum of the lengths. A cost
 that counts padding, the longest length times the number of records, is a
 different rule.
 The sorted result assumes a fixed number

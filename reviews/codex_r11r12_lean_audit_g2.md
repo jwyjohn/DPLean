@@ -4,6 +4,8 @@
 
 Model: gpt-6.3-astra, reasoning effort xhigh, review-only.
 
+> Correction (29 December 2026, added by the coordinator): the value 0.02184012658 in Section 2.8 ("Smaller graph event probability, lower bound") is not a valid lower bound. It counts only one kind of collision; the true value is at most 0.02148 (`opus_scan13_graphmech_check.md`, Section 2.4). The conclusion of Section 2.8 does not depend on this number: `DPLean/MultiAttribution/FrequencyClippingMechanism.lean` now proves the example in Lean.
+
 | Item | Verdict | Severity | Finding |
 |---|---|---|---|
 | U1, Proposition 4.1 | OK | | The constructed batches refute the stated sensitivity bound under recomputation. |

@@ -100,7 +100,10 @@ sufficient for the complete curve of view B. Three tokens are sufficient for `0 
 * `repair_tokenLaw_eq`: the output token has the law `p`. `repair_accept_prob`: a draft is accepted with probability `β (1 - Z)`.
 * `repairBitView_le`, `isLeast_repairCost`: view A satisfies pure DP, and the smallest parameter for all admissible laws is
   `log ((e^ε₀ - β) / (1 - β))`.
-* `repairDraftView_le`: view B also satisfies pure DP. A sufficient parameter is `log ((e^ε₀ - β)³ / (e^(2 ε₀) (1 - β)³))`.
+* `repairDraftView_le_sharp` gives pure DP for view B of one step on every finite vocabulary. For `ε₀ ≥ 0` and `0 ≤ β < 1`, put
+  `E = e^ε₀` and `t = tanh (ε₀ / 2)`. The parameter is `repairDraftCost β ε₀ = log ((E - β)² / (E (1 - β)²) · (1 + β t / (1 - β)))`.
+  For at least four tokens, `isLeast_repairDraftCost` proves it is the least parameter over all neighbouring target laws and common
+  public draft laws. It is at most the parameter `log ((E - β)³ / (E² (1 - β)³))` of `repairDraftView_le` (`repairDraftCost_le`).
 * `dampedDraftView_not_pure`: the rule that accepts with probability `min(1, β p / q)` is different. If the rejected draft token is
   visible, it has no finite pure parameter for all admissible laws, for at least two tokens, `ε₀ > 0` and `0 < β < 1`. For view A it has the
   same pure bound as the repair (`damped_bitView_le`), and it accepts at least as often (`repair_accept_le_damped`). So the repair is for view B.
@@ -114,8 +117,9 @@ sufficient for the complete curve of view B. Three tokens are sufficient for `0 
 | `2` | `0.7616` | `0.8647` | `0.7893` | `1.7358` |
 
 For `ε₀ = 1` view B has the values `0.5975` at `ε = 0.3` and `0.5318` at `ε = 0.7`. For `ε₀ = 0.1`, `T = 10` and `ε ≥ 1` the values are
-`0.4010` (view A) and `0.5481` (view B). For the repair with `ε₀ = 0.1` and `β = 0.5` the pure parameters are `0.1909` (view A) and at most
-`0.3727` (view B).
+`0.4010` (view A) and `0.5481` (view B). For the repair with `ε₀ = 0.1` and `β = 0.5` the view A parameter is `0.1909` (numerical).
+For view B with at least four tokens the least parameter is about `0.3306`, compared with `0.3727` from `repairDraftView_le` (both numerical).
+For two or three tokens and these values of ε₀ and β the least parameter is smaller (numerical).
 
 ## The proof
 
@@ -163,10 +167,12 @@ for `p` and the mass `0` for `p'` (`exists_draftView_ge`). The example for `W(ε
   gives at most `tanh (ε₀ / 2)` at `ε = ε₀`. The value at `ε = 0` is at most `1 - e^(-ε₀)`, and the divergence is convex in `e^ε`.
 * `isLUB_draftView_pos` does not say whether positive laws attain `V`. For `ε ≥ ε₀ > 0` they do not (hand argument, not in Lean): equality
   needs equality in step (4) at each token, and then the bound in step (1) is strict for positive laws.
-* The pure parameter of `repairDraftView_le` is sufficient. For `ε₀ > 0` and `0 < β < 1` it is not the smallest one (hand argument, not in Lean).
-  With `E = e^ε₀` and `t = tanh (ε₀ / 2)` the factor `(E - β)² / (E (1 - β)²) · (1 + β t / (1 - β))` is also sufficient, because the total
-  variation distances of `p` and `p'` from `q` differ by at most `t`. For at least four tokens it is the smallest factor. Numerical, for
-  `ε₀ = 0.1` and `β = 0.5`: the logarithm is `0.3306`, and the one of `repairDraftView_le` is `0.3727`.
+* In view B of the repair, the rejection probabilities differ by at most `β t` and each is at least `1 - β`. This gives the factor
+  `1 + β t / (1 - β)` for the normalisers. The lower bound uses four tokens. It cancels the square of a positive token mass
+  in the inequality for a rejected run and takes the limit as that mass tends to zero.
+  For `ε₀ > 0` and `0 < β < 1`, no triple attains the full likelihood ratio on a run of positive mass (hand argument, not in Lean).
+  An accepted run has ratio at most `E`. Equality in the normaliser bound on a rejected run would require `p = q`. Then the draft
+  factor is at most `1`, strictly below `(E - β) / (E (1 - β))`.
 * A smaller `β` does not increase the stated privacy parameters or the acceptance probability `β (1 - Z)`. The parameters decrease strictly for
   `ε₀ > 0`, and the acceptance probability for `Z < 1`. The file has no theorem about the speed.
 
@@ -191,8 +197,9 @@ for `p` and the mass `0` for `p'` (`exists_draftView_ge`). The example for `W(ε
   bound, `bitView_le_gap` and the case `q = p'` above.
 * The upper bound `1 - (1 - δ)^T` for `T` adaptive tokens follows easily from arXiv 1311.0776v4, Theorem 3.3 (with `i = 0`); see
   `DPLean.Selection.AdaptiveTruncation`.
-* The curve of view B for neighbouring laws, and the privacy bounds of the repair: we did not find them in the sources that we examined
-  (29 December 2026).
+* The curve of view B for neighbouring laws, and the privacy bounds of the repair, with the least parameter of view B: NOT FOUND in the
+  sources that we examined (29 December 2026). The upper bound for view B of the repair FOLLOWS EASILY from the three factors in
+  "Limits". The least parameter is a small exact answer.
 -/
 
 open Finset Filter Topology
@@ -2176,8 +2183,9 @@ private theorem draft_factor_le {m m' b E : ℝ} (hβ : 0 ≤ β) (hβ1 : β < 1
   nlinarith [mul_nonneg (mul_nonneg hβ (sub_nonneg.2 hE)) (sub_nonneg.2 hm'), mul_le_mul_of_nonneg_left h (mul_nonneg hβ h1.le)]
 
 /-- **View B of the repair is also pure DP.** If the observer also sees the rejected draft token, the probability of each run for `p` is at
-most `(e^ε₀ - β)³ / (e^(2 ε₀) (1 - β)³)` times its probability for `p'`. This factor is sufficient. It is not the smallest one in general;
-see "Limits" at the top of the file. -/
+most `(e^ε₀ - β)³ / (e^(2 ε₀) (1 - β)³)` times its probability for `p'`. This factor is sufficient.
+`repairDraftView_le_sharp` has a factor that is at most this one (`repairDraftCost_le`), and strictly smaller for `ε₀ > 0` and
+`0 < β < 1` (hand argument, not in Lean). -/
 theorem repairDraftView_le {ε₀ : ℝ} (hε₀ : 0 ≤ ε₀) (hβ : 0 ≤ β) (hβ1 : β < 1) (hp : IsFinLaw p) (hp' : IsFinLaw p')
     (hq : IsFinLaw q) (h : RatioAdj ε₀ p p') (z : Ω ⊕ Ω × Ω) :
     repairDraftView β p q z ≤
@@ -2237,6 +2245,176 @@ theorem repairDraftView_le {ε₀ : ℝ} (hε₀ : 0 ≤ ε₀) (hβ : 0 ≤ β)
           · exact mul_nonneg (by positivity) b2
           · exact mul_nonneg hk0.le b1
       _ = _ := by ring
+
+/-- The pure parameter of view B of the repair. It is least for vocabularies with at least four tokens. -/
+noncomputable def repairDraftCost (β ε₀ : ℝ) : ℝ :=
+  Real.log ((Real.exp ε₀ - β) ^ 2 / (Real.exp ε₀ * (1 - β) ^ 2) * (1 + β * Real.tanh (ε₀ / 2) / (1 - β)))
+
+private theorem repair_normaliser_le {ε₀ : ℝ} (hε₀ : 0 ≤ ε₀) (hβ : 0 ≤ β) (hβ1 : β < 1)
+    (hp : IsFinLaw p) (hp' : IsFinLaw p') (h : RatioAdj ε₀ p p') (q : Ω → ℝ) :
+    1 - β * ∑ x, min (p' x) (q x) ≤ (1 + β * Real.tanh (ε₀ / 2) / (1 - β)) * (1 - β * ∑ x, min (p x) (q x)) := by
+  have tri : gap p' q ≤ gap p' p + gap p q := by
+    simp only [gap]
+    rw [← sum_add_distrib]
+    exact sum_le_sum fun x _ => max_le (by linarith [le_max_left (p' x - p x) 0, le_max_left (p x - q x) 0])
+      (add_nonneg (le_max_right _ _) (le_max_right _ _))
+  have ht := gap_le_tanh hε₀ hp' hp h.symm
+  have ht0 := (gap_nonneg p' p).trans ht
+  have h1 := sub_pos.mpr hβ1
+  have hs : 0 ≤ β * Real.tanh (ε₀ / 2) / (1 - β) := by positivity
+  rw [sum_min hp, sum_min hp']
+  nlinarith [div_mul_cancel₀ (β * Real.tanh (ε₀ / 2)) h1.ne',
+    mul_le_mul_of_nonneg_left (tri.trans (add_le_add_left ht _)) hβ, mul_nonneg hs (mul_nonneg hβ (gap_nonneg p q))]
+
+private theorem exp_repairDraftCost {ε₀ : ℝ} (hε₀ : 0 ≤ ε₀) (hβ : 0 ≤ β) (hβ1 : β < 1) :
+    Real.exp (repairDraftCost β ε₀) =
+      (Real.exp ε₀ - β) ^ 2 / (Real.exp ε₀ * (1 - β) ^ 2) * (1 + β * Real.tanh (ε₀ / 2) / (1 - β)) := by
+  have hE := Real.one_le_exp hε₀
+  have h1 := sub_pos.mpr hβ1
+  have h2 := sub_pos.mpr (hβ1.trans_le hE)
+  rw [repairDraftCost, tanh_half]
+  have := sub_nonneg.mpr hE
+  exact Real.exp_log (by positivity)
+
+/-- View B of the repair satisfies pure DP with parameter `repairDraftCost β ε₀` on every finite vocabulary. -/
+theorem repairDraftView_le_sharp {ε₀ : ℝ} (hε₀ : 0 ≤ ε₀) (hβ : 0 ≤ β) (hβ1 : β < 1)
+    (hp : IsFinLaw p) (hp' : IsFinLaw p') (hq : IsFinLaw q) (h : RatioAdj ε₀ p p') (z : Ω ⊕ Ω × Ω) :
+    repairDraftView β p q z ≤ Real.exp (repairDraftCost β ε₀) * repairDraftView β p' q z := by
+  classical
+  have hA (y : Ω) (b : Bool) := repairBitView_le hε₀ hβ hβ1 hp hp' hq h (y, b)
+  simp only [exp_repairCost hβ1 hε₀] at hA
+  rw [exp_repairDraftCost hε₀ hβ hβ1]
+  set E := Real.exp ε₀
+  set k := (E - β) / (E * (1 - β))
+  set s := 1 + β * Real.tanh (ε₀ / 2) / (1 - β)
+  have hE : 1 ≤ E := Real.one_le_exp hε₀
+  have h1 := sub_pos.mpr hβ1
+  have h2 := sub_pos.mpr (hβ1.trans_le hE)
+  have hF : (E - β) ^ 2 / (E * (1 - β) ^ 2) = k * ((E - β) / (1 - β)) := by
+    unfold k
+    rw [div_mul_div_comm, sq, sq, mul_assoc]
+  rw [hF]
+  rcases z with x | ⟨x, y⟩
+  · have ha := hA x true
+    rw [repairBitView_true hp hq, repairBitView_true hp' hq] at ha
+    rw [repairDraftView_inl hp hq, repairDraftView_inl hp' hq]
+    have hk : 1 ≤ k := by
+      unfold k
+      rw [one_le_div (by positivity)]
+      nlinarith [mul_nonneg hβ (sub_nonneg.mpr hE)]
+    have ht := (gap_nonneg p p').trans (gap_le_tanh hε₀ hp hp' h)
+    have hs : 1 ≤ s := le_add_of_nonneg_right (by positivity)
+    refine ha.trans (mul_le_mul_of_nonneg_right ?_ (mul_nonneg hβ (le_min (hp'.1 x) (hq.1 x))))
+    exact (le_mul_of_one_le_left (by positivity) hk).trans (le_mul_of_one_le_right (by positivity) hs)
+  · have hr := hA y false
+    rw [repairBitView_false hβ hβ1 hp hq, repairBitView_false hβ hβ1 hp' hq] at hr
+    have hm : min (p' x) (q x) ≤ E * min (p x) (q x) := by
+      rw [mul_min_of_nonneg _ _ (by positivity)]
+      exact min_le_min (h x).2 (le_mul_of_one_le_left (hq.1 x) hE)
+    have hd := draft_factor_le hβ hβ1 hE (min_le_right _ _) hm
+    have hn := repair_normaliser_le hε₀ hβ hβ1 hp hp' h q
+    have hN := norm_pos hβ hβ1 hp hq
+    have hN' := norm_pos hβ hβ1 hp' hq
+    have hd0 : 0 ≤ q x - β * min (p x) (q x) :=
+      sub_nonneg.mpr ((mul_le_of_le_one_left (le_min (hp.1 x) (hq.1 x)) hβ1.le).trans (min_le_right _ _))
+    have hr0 : 0 ≤ p y - β * min (p y) (q y) :=
+      sub_nonneg.mpr ((mul_le_of_le_one_left (le_min (hp.1 y) (hq.1 y)) hβ1.le).trans (min_le_left _ _))
+    rw [repairDraftView_inr hp hq, repairDraftView_inr hp' hq, ← mul_div_assoc, ← mul_div_assoc (q x - _),
+      ← mul_div_assoc (_ * s), div_le_div_iff₀ hN hN']
+    refine (mul_le_mul (mul_le_mul hd hr hr0 (hd0.trans hd)) hn hN'.le (mul_nonneg (hd0.trans hd) (hr0.trans hr))).trans_eq ?_
+    unfold k s E
+    ring
+
+private theorem repairDraft_four (hΩ : 4 ≤ Fintype.card Ω) {ε₀ K : ℝ} (hε₀ : 0 ≤ ε₀) (hβ : 0 ≤ β) (hβ1 : β < 1)
+    (hK : ∀ p p' q : Ω → ℝ, IsFinLaw p → IsFinLaw p' → IsFinLaw q → RatioAdj ε₀ p p' →
+      ∀ z, repairDraftView β p q z ≤ K * repairDraftView β p' q z) (u : ℝ) (hu : u ∈ Set.Ioo (0 : ℝ) 1) :
+    (Real.exp ε₀ - β) ^ 2 * (1 - β + β * Real.tanh (ε₀ / 2) * (1 - u)) ≤
+      K * (Real.exp ε₀ * (1 - β) ^ 2 * (1 - β + β * Real.tanh (ε₀ / 2) * u)) := by
+  obtain ⟨f⟩ : Nonempty (Fin 4 ↪ Ω) := Function.Embedding.nonempty_of_card_le (by simpa using hΩ)
+  have hf := f.injective
+  set E := Real.exp ε₀
+  have hE : 1 ≤ E := Real.one_le_exp hε₀
+  set a := u / (E + 1)
+  set b := (1 - u) / (E + 1)
+  have ha : 0 < a := div_pos hu.1 (by positivity)
+  have hb : 0 < b := div_pos (sub_pos.mpr hu.2) (by positivity)
+  have haE := le_mul_of_one_le_left ha.le hE
+  have hbE := le_mul_of_one_le_left hb.le hE
+  have total : a + E * a + b + E * b = 1 := by
+    unfold a b
+    field_simp
+    ring
+  let P := ![a, E * a, b, E * b]
+  let P' := ![E * a, a, E * b, b]
+  let Q := ![E * a, a, b, E * b]
+  have lP : IsFinLaw P := isFinLaw_four ha.le (by positivity) hb.le (by positivity) total
+  have lP' : IsFinLaw P' := isFinLaw_four (by positivity) ha.le (by positivity) hb.le (by linarith)
+  have lQ : IsFinLaw Q := isFinLaw_four (by positivity) ha.le hb.le (by positivity) (by linarith)
+  have hadj : RatioAdj ε₀ P P' := by
+    have pair (x : ℝ) (hx : 0 < x) : x ≤ E * (E * x) ∧ E * x ≤ E * x :=
+      ⟨(le_mul_of_one_le_left hx.le hE).trans (le_mul_of_one_le_left (by positivity) hE), le_rfl⟩
+    intro i
+    fin_cases i
+    exacts [pair a ha, (pair a ha).symm, pair b hb, (pair b hb).symm]
+  have gP : gap P Q = Real.tanh (ε₀ / 2) * u := by
+    simp [gap, Fin.sum_univ_four, P, Q, max_eq_right (sub_nonpos.mpr haE), max_eq_left (sub_nonneg.mpr haE)]
+    rw [tanh_half]
+    unfold a E
+    ring
+  have gP' : gap P' Q = Real.tanh (ε₀ / 2) * (1 - u) := by
+    simp [gap, Fin.sum_univ_four, P', Q, max_eq_right (sub_nonpos.mpr hbE), max_eq_left (sub_nonneg.mpr hbE)]
+    rw [tanh_half]
+    unfold b E
+    ring
+  have lp := isFinLaw_ext hf lP
+  have lp' := isFinLaw_ext hf lP'
+  have lq := isFinLaw_ext hf lQ
+  have hz := hK _ _ _ lp lp' lq (ratioAdj_ext hf hadj) (.inr (f 0, f 1))
+  rw [repairDraftView_inr lp lq, repairDraftView_inr lp' lq, ← mul_div_assoc, ← mul_div_assoc, ← mul_div_assoc,
+    div_le_div_iff₀ (norm_pos hβ hβ1 lp lq) (norm_pos hβ hβ1 lp' lq), sum_min lp, sum_min lp', gap_ext hf, gap_ext hf,
+    gP, gP'] at hz
+  simp only [ext_apply hf] at hz
+  change (E * a - β * min a (E * a)) * (E * a - β * min (E * a) a) * _ ≤
+    K * ((E * a - β * min (E * a) (E * a)) * (a - β * min a a)) * _ at hz
+  rw [min_eq_left haE, min_eq_right haE, min_self, min_self] at hz
+  apply (mul_le_mul_iff_left₀ (pow_pos ha 2)).mp
+  convert! hz using 1 <;> ring
+
+private theorem repairDraft_limit {E β t K : ℝ} (hE : 0 < E) (hβ1 : β < 1)
+    (H : ∀ u ∈ Set.Ioo (0 : ℝ) 1, (E - β) ^ 2 * (1 - β + β * t * (1 - u)) ≤ K * (E * (1 - β) ^ 2 * (1 - β + β * t * u))) :
+    (E - β) ^ 2 / (E * (1 - β) ^ 2) * (1 + β * t / (1 - β)) ≤ K := by
+  have c1 : Continuous fun u : ℝ => (E - β) ^ 2 * (1 - β + β * t * (1 - u)) := by fun_prop
+  have c2 : Continuous fun u : ℝ => K * (E * (1 - β) ^ 2 * (1 - β + β * t * u)) := by fun_prop
+  have h := le_of_tendsto_of_tendsto ((c1.tendsto 0).mono_left (nhdsWithin_le_nhds (s := Set.Ioi 0)))
+    ((c2.tendsto 0).mono_left nhdsWithin_le_nhds) (eventually_of_mem (Ioo_mem_nhdsGT one_pos) H)
+  have h1 := sub_pos.mpr hβ1
+  rw [one_add_div h1.ne', div_mul_div_comm, div_le_iff₀ (by positivity)]
+  simpa using h
+
+/-- For at least four tokens, `repairDraftCost β ε₀` is the least pure parameter for view B of the repair
+over all neighbouring target laws and common public draft laws. The lower bound uses a limit of rejected runs. -/
+theorem isLeast_repairDraftCost (hΩ : 4 ≤ Fintype.card Ω) {ε₀ : ℝ} (hε₀ : 0 ≤ ε₀) (hβ : 0 ≤ β) (hβ1 : β < 1) :
+    IsLeast {κ : ℝ | ∀ p p' q : Ω → ℝ, IsFinLaw p → IsFinLaw p' → IsFinLaw q → RatioAdj ε₀ p p' →
+      ∀ z, repairDraftView β p q z ≤ Real.exp κ * repairDraftView β p' q z} (repairDraftCost β ε₀) := by
+  refine ⟨fun _ _ _ hp hp' hq h z => repairDraftView_le_sharp hε₀ hβ hβ1 hp hp' hq h z, fun κ hκ => ?_⟩
+  rw [← Real.exp_le_exp, exp_repairDraftCost hε₀ hβ hβ1]
+  exact repairDraft_limit (Real.exp_pos ε₀) hβ1 (repairDraft_four hΩ hε₀ hβ hβ1 hκ)
+
+/-- The view B parameter of the repair is at most the sufficient parameter of `repairDraftView_le`. -/
+theorem repairDraftCost_le {ε₀ : ℝ} (hε₀ : 0 ≤ ε₀) (hβ : 0 ≤ β) (hβ1 : β < 1) :
+    repairDraftCost β ε₀ ≤ Real.log ((Real.exp ε₀ - β) ^ 3 / (Real.exp ε₀ ^ 2 * (1 - β) ^ 3)) := by
+  rw [repairDraftCost, tanh_half]
+  set E := Real.exp ε₀
+  have hE : 1 ≤ E := Real.one_le_exp hε₀
+  have h1 := sub_pos.mpr hβ1
+  have h2 := sub_pos.mpr (hβ1.trans_le hE)
+  have ht := sub_nonneg.mpr hE
+  apply Real.log_le_log (by positivity)
+  calc
+    _ ≤ (E - β) ^ 2 / (E * (1 - β) ^ 2) * (1 + β * ((E - 1) / E) / (1 - β)) := by
+      gcongr
+      exact le_add_of_nonneg_right zero_le_one
+    _ = _ := by field_simp; ring
 
 /-! ### Another damped rule -/
 

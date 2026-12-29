@@ -13,7 +13,13 @@ The mean gives each record the same weight. A loss that averages over all tokens
 has this form only if all records have the same number of tokens. With different token counts
 the values below do not apply (numerical, one program: for `n = 5`, `R = 1` and one record with
 1000 tokens among records with one token, the change can be about `8.03`; `addValue 1 5` is
-about `2.03`). A different loss needs its own check. The operator norm bound on each `J i`
+about `2.03`). Not in Lean (hand argument with numerical checks): take a loss that averages
+both factors over the tokens of the batch. Each token gives weight `1/k` to `k` of `E` experts.
+Each token map has norm at most `R` and vanishes on the all-ones vector. One patient adds a
+share `a` of the tokens of the new batch. Then the release changes by at most
+`2 R √(q a / (2 - a))` with `q = 1/k - 1/E`, for every overlap of the expert sets. The share
+`a` is private, so a noise scale needs a public upper bound on it. A different loss needs its
+own check. The operator norm bound on each `J i`
 is an assumption: ordinary clipping of the task gradient does not give it. No printed privacy
 guarantee is tested here.
 
