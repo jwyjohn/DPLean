@@ -59,7 +59,8 @@ not in Lean): the inequality as printed also fails for some parameters of this c
 For the public threshold `1`, `ε₀ = 12`, blocks of `10⁹` and `10³` checks and `δ = 1/(N+1)`,
 the excess `P(A) - exp ε * P'(A)` is about `1.49 δ`. For the threshold `1/2`, `ε₀ = 32` and
 blocks of `5 * 10¹⁴` and `3` checks it is about `5.2 δ`. These `ε₀` are far from the experiments
-of the paper. For the threshold `0` a coarse search found no failure; this case is open here.
+of the paper. For the threshold `0` the printed inequality holds for queries in `[0,1]`
+(`approx_inRange` in `DPLean/Selection/GaussianThresholdInRange.lean`).
 
 The imported `same_scales_fail_mixed` uses real queries. Theorem 7 of
 arXiv 2402.06137v1 (credited there to Zhu and Wang) gives a Rényi bound that is also free of the

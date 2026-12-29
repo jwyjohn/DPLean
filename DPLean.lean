@@ -306,6 +306,12 @@ import DPLean.Selection.StoppingTimeOnly
 import DPLean.Selection.GaussianThresholdBinary
 import DPLean.Noise.LoadBalanceRelease
 import DPLean.Prediction.SpeculativeManyTokens
+import DPLean.DataPipeline.TokenBudgetLoader
+import DPLean.Sampling.ConcentrationGateMean
+import DPLean.Selection.GaussianThresholdInRange
+import DPLean.PostTraining.WhiteningPatientUnit
+import DPLean.Selection.FixedNoisyReference
+import DPLean.Sampling.LifetimePrivateRates
 
 /-!
 # DPLean

@@ -98,6 +98,10 @@ does not cover a contribution that depends on `N`, on the batch (batch normalisa
 
 ## Practical relevance
 
+* The same rule covers a program that branches on a number computed from the size of the data set. An example is a noise multiplier that an
+  accountant computes from the size and that the program compares with a fixed threshold to choose a clipping rule. At two neighbouring
+  sizes on opposite sides of the threshold, the two branches add noise of different scales, and the final output alone can separate
+  them (hand argument of 29 December 2026, not in Lean). Fix the size publicly, or use replacement of one record.
 * **Rule for the usual account: do not compute the rate from the cohort. Use a public rate.** If this cannot be avoided, the ratio rule changes the rates much less
   than the loader rule at a jump, if `B` is large and `B / N` is not near 1. It still needs its own account (`dominates_ruleRun`): the usual
   account does not cover it. (For `B = 1` the two rules are equal. Numerical, not in Lean: for `N = B = 200`, `T = 100`, `σ = 40` the usual

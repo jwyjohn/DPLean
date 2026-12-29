@@ -107,7 +107,8 @@ different thresholds `t`. No limit theorem for extreme values is necessary.
 ## Limits
 
 * For one added or removed vote, the file has no formula for the exact supremum over the integer histograms at a fixed `K ≥ 2`. For one
-  changed real count it has a formula for `K = 2`, and only bounds for `K ≥ 3`.
+  changed real count it has a formula for `K = 2`, and only bounds for `K ≥ 3`. For `K ≥ 3` see `oneCountValues_isGreatest` in
+  `DPLean/Selection/FixedNoisyReference.lean`.
 * `tendsto_winnerProfile` is about real counts. For integer histograms the file proves the least upper bound over all `K`, but not a limit
   for `K → ∞`.
 * For `K = 0` there is no mechanism. The sets of values are then empty, and the value of `sSup` is `0`.

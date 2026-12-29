@@ -95,11 +95,14 @@ Zhu and Wang. We read only version v1 on arXiv, not the proceedings version. The
   `≈ 21.69`, and the event "stop in the second block" has `P(A) ≈ 3.87e-8`, `P'(A) ≈ 4.89e-18` and `P(A) - e^ε P'(A) ≈ 2.58 δ`. The
   threshold `3` is above the range of the query values, and these parameters are far from the experiments of the paper. The file
   `DPLean/Selection/GaussianThresholdBinary.lean` proves the failure for queries in `{0,1}`, each `ε₀ > 0`, all large `N` and a public
-  threshold above `1` that grows with `N` (`same_scales_fail_binary`). No Lean theorem treats a public threshold in `[0, 1]`.
+  threshold above `1` that grows with `N` (`same_scales_fail_binary`). The file
+  `DPLean/Selection/GaussianThresholdInRange.lean` treats a public threshold `τ` in the range of the queries: it proves a failure for
+  `√10 - 3 < τ ≤ 1` and very large `ε₀` (`same_scales_fail_inRange`), and it proves the printed inequality for queries in `[0,1]`,
+  `τ ≥ 0`, `τ ε₀ ≤ 1/10` and `δ ≤ 1/2` (`inRange_failure_requires`), so also for the threshold `0`.
   Numerical (not in Lean): the inequality as printed also fails for the public threshold `1` (`ε₀ = 12`, blocks of `10⁹` and `10³`
   checks: excess about `1.49 δ`) and for the threshold `1/2` (`ε₀ = 32`, blocks of `5 * 10¹⁴` and `3` checks: about `5.2 δ`).
-  OPEN here: queries in `{0,1}` with the public threshold `0` (the threshold of the worked example of that paper), and small `ε₀`
-  with a threshold in `[0, 1]`.
+  OPEN here: queries in `{0,1}` with a threshold `0 < τ ≤ √10 - 3` and `τ ε₀ > 1/10`, and moderate `ε₀` with a threshold
+  in `(√10 - 3, 1]`.
 * *A valid replacement* for mixed directions is `approx_mixed_scales`, with the constants `1/4` and `√2`.
 * At the parameters of the SVT-Gauss runs of that paper (`ε₀ = 0.5`, `δ = 0.01`, `N ≤ 25`) the printed inequality is true, also for
   mixed directions: for `N = 25` the bound of `prob_le_mixed` is approximately `0.00093` at the least printed budget `1.2387`, and
