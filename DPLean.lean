@@ -336,6 +336,7 @@ import DPLean.Auditing.MonotoneLawObstruction
 import DPLean.Auditing.AuditDesignComparison
 import DPLean.Unlearning.AmbiguousTarget
 import DPLean.Correlated.MixtureSecondMoment
+import DPLean.Unlearning.AdaptiveReleaseNoise
 
 /-!
 # DPLean

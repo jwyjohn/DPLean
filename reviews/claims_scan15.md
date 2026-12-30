@@ -135,3 +135,9 @@
 - (3) A certificate without sampling for one setting, in both directions. Verdict: correct; follows easily. The reviewer recommends the abstract bound without sampling as the more useful result; the numerical certificate is not in Lean.
 - The headline sample counts of the note are reproduced, but the test at its threshold would reject; they are not used.
   Final text: theorem 15.17 (`DPLean/Correlated/MixtureSecondMoment.lean`). Audit of the Lean file: `reviews/opus_scan13_lean_audit_p36_secondmoment.md`.
+
+## 17. Adaptive release noise and reused checkpoints for withdrawals (`reviews/opus_scan13_unlearn_adaptive_check.md`)
+
+- (S1) With residual bounds only, adaptive Gaussian release noise with a cap `V` on the conditional variance needs `V ≥ R/μ²` (`R` the sum of the squared radii), and independent noise attains it. Verdict: correct in both directions; the exact statement was not found and follows easily from the fixed-covariance result of the source; it is an easy case of the printed question; importance medium at most. The reviewer gives a shorter proof and a formulation without transcript kernels.
+- (S4) The slack for a request that is selected from a reused checkpoint. Verdict: correct; small; not recommended. Not used.
+  Final text: theorem 15.18 (`DPLean/Unlearning/AdaptiveReleaseNoise.lean`). Audit of the Lean file: `reviews/opus_scan13_lean_audit_p37_adaptnoise.md`.
