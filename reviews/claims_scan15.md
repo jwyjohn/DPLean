@@ -53,3 +53,13 @@
 - (1c) The projected merge costs strictly more exactly when the counts differ. Verdict: correct for the worst case at equal noise and equal weights. The audit of the Lean file adds that the comparison does not hold for weights proportional to the counts; the final text says so.
 - (2) The inequality printed in Theorem 1, equation (18), of arXiv 2608.03267v1 fails under the stated reading. Verdict: correct for that reading (one universal constant, noise on the sum, final factors observed), with `K` large; not shown for the other readings; partly known.
   Final text: theorem 15.6 (`DPLean/Sampling/ProjectedAdapterMerge.lean`). Audit of the Lean file: `reviews/opus_scan13_lean_audit_p24_fedgsa.md`.
+
+## 7. A one-run audit with a fixed number of included patients (`reviews/opus_scan13_fixedaudit_check.md`)
+
+- (1) The exact maximum of the success probability for a uniform subset of fixed size, exchange adjacency, fixed `r` and `v`. Verdict: correct and exact; for `δ = 0` the tilt is the ordinary noncentral hypergeometric law; the general formula was not found.
+- (2) The attaining mechanism. Verdict: correct.
+- (3) A design rule "include about half of the candidates". Verdict: correct only for perfect guesses with `r = h` as the criterion. The final text gives it only as a numerical remark in the Lean file.
+- (4) A design rule on the number of records for each candidate. Verdict: the arithmetic is correct but it is misleading as advice. Not used as advice in the final text.
+- (5) "A printed theorem needs independent secrets." Verdict: correct, and it is the printed hypothesis; it is not an error of that paper. The final text says so.
+- The reviewer's own numerical finding: the bound for independent secrets, used with the add/remove parameter, can be exceeded in a design of fixed size when few patients are named. The Lean file proves this for two patients; the larger examples are numerical.
+  Final text: theorem 15.7 (`DPLean/Auditing/FixedCountAudit.lean`). Audit of the Lean file: `reviews/opus_scan13_lean_audit_p26_fixedaudit.md`.

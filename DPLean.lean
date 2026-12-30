@@ -325,6 +325,7 @@ import DPLean.Selection.PrivateCurvatureChoice
 import DPLean.Auditing.JointPatientHospitalAudit
 import DPLean.Selection.BinaryTeacherVote
 import DPLean.Sampling.ProjectedAdapterMerge
+import DPLean.Auditing.FixedCountAudit
 
 /-!
 # DPLean
