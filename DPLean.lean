@@ -334,6 +334,8 @@ import DPLean.Auditing.RecordPatientAudit
 import DPLean.Auditing.RandomHalfAudit
 import DPLean.Auditing.MonotoneLawObstruction
 import DPLean.Auditing.AuditDesignComparison
+import DPLean.Unlearning.AmbiguousTarget
+import DPLean.Correlated.MixtureSecondMoment
 
 /-!
 # DPLean

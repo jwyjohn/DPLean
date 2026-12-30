@@ -120,3 +120,18 @@
 - (C1) A calibration rule for the joint patient and hospital ceiling with perfect guesses (40 against 62 candidates). Verdict: the numbers are correct; the planning message is misleading. Set aside.
 - (C2) The fixed-count design needs fewer candidates than pairs (23 against 124). Verdict: correct for exchange claims only; for add/remove claims the order reverses (62 fair bits against 96 candidates after conversion). The reviewer proposes two comparison inequalities and a statement for all priors.
   Final text: theorem 15.15 (`DPLean/Auditing/AuditDesignComparison.lean`). Audit of the Lean file: `reviews/opus_scan13_lean_audit_p33_designs.md`; the audit added the theorem `split_ge_bits`.
+
+## 15. One release for several possible retrained models (`reviews/opus_scan13_unlearn_checkpoint_check.md`)
+
+- (S2) When data sets give the same observations to a removal procedure but different retrained models, one release must be close to each retraining law. For an interval of unit-variance Gaussian retraining laws the least slack has a closed form, with an explicit least density. Verdict: correct under `e ≥ a²`; this condition cannot be dropped (an example at `e = 5`, `a = 2.5`).
+- (S3) Choosing which withdrawal to process after a noisy release. Verdict: correct; low priority. Not used.
+- The reviewer added a simpler and stronger fact for deterministic retraining: for `N` point-mass targets the slack is at least `1 − 1/N`, and at least 1 for infinitely many, which covers the source's own example; the printed bound of the source stays valid and is weaker.
+  Final text: theorem 15.16 (`DPLean/Unlearning/AmbiguousTarget.lean`). Audit of the Lean file: `reviews/opus_scan13_lean_audit_p35_ambiguous.md`; the audit added three theorems for the concrete pair `e = 3`, `a = 1`.
+
+## 16. A second moment bound for importance sampling with correlated noise (`reviews/opus_scan13_secondmoment_check.md`)
+
+- (1) `E Y² ≤ B·δ` for the importance-sampling estimate of the privacy profile of a Gaussian mixture. Verdict: known; the source uses it.
+- (2) `E Y² ≤ B·(c·δ + d)` with a term from the pair sum of the modes. Verdict: correct; not found; the gain exists for few noise bands; no gain on the source's realistic experiment with 256 bands.
+- (3) A certificate without sampling for one setting, in both directions. Verdict: correct; follows easily. The reviewer recommends the abstract bound without sampling as the more useful result; the numerical certificate is not in Lean.
+- The headline sample counts of the note are reproduced, but the test at its threshold would reject; they are not used.
+  Final text: theorem 15.17 (`DPLean/Correlated/MixtureSecondMoment.lean`). Audit of the Lean file: `reviews/opus_scan13_lean_audit_p36_secondmoment.md`.
