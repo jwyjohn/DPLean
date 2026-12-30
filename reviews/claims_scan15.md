@@ -27,3 +27,12 @@
 - (c) The reviewer's corrected exact statement: with the score at the start of the round, the probability that the first factor is unchanged is `1/2` without the record and `0` with it when `η·k ≥ 2`. The reviewer notes that the printed formula of the source also fails without any selection at one parameter set of the scouting note, so a test "gap above δ" alone does not blame the selection; the final example does not use the printed formula.
 - (d) Positive results of the reviewer: selection is free when the score uses only released noisy gradients and public curvature; an accounting rule for a clipped and noised curvature vector; the profile of releasing only the noisy choice.
   Final text: theorem 15.3 (`DPLean/Selection/PrivateCurvatureChoice.lean`). Audit of the Lean file: `reviews/opus_scan13_lean_audit_p21_aslora.md`; it adds that the time at which the score is computed is a choice of the reading, and that the exact value of the example depends on it.
+
+## 4. A joint patient and hospital audit in one run (`reviews/opus_scan13_jointaudit_check.md`)
+
+- (1) The ceiling for the event that all `r` guesses are correct, as the root of one equation. Verdict: correct; for `δ = 0` known in essence, for `δ > 0` not found.
+- (2) A formula for a general threshold (some errors allowed). Verdict: the formula and the upper bound are correct; the attainment proof of the scouting note had one gap, which the reviewer repaired. This claim is not in the Lean file; the final text says that the general threshold is not in Lean.
+- (3) The comparison with the two single tests. Verdict: correct; follows easily from (1).
+- (4) The numbers. Verdict: all rebuilt.
+- (5) Statements on copies of a record and on guesses that disagree. Verdict: correct as stated; not used in the final text.
+  Final text: theorem 15.4 (`DPLean/Auditing/JointPatientHospitalAudit.lean`). Audit of the Lean file: `reviews/opus_scan13_lean_audit_p23_jointaudit.md`.

@@ -322,6 +322,7 @@ import DPLean.Sampling.CappedSamplerComparison
 import DPLean.Selection.TwoAdaptiveDuels
 import DPLean.Sampling.FixedBatchGroupPure
 import DPLean.Selection.PrivateCurvatureChoice
+import DPLean.Auditing.JointPatientHospitalAudit
 
 /-!
 # DPLean
