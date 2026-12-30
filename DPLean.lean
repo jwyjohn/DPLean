@@ -337,6 +337,7 @@ import DPLean.Auditing.AuditDesignComparison
 import DPLean.Unlearning.AmbiguousTarget
 import DPLean.Correlated.MixtureSecondMoment
 import DPLean.Unlearning.AdaptiveReleaseNoise
+import DPLean.Prediction.SubsetSelectionOrderTwo
 
 /-!
 # DPLean

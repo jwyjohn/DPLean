@@ -141,3 +141,11 @@
 - (S1) With residual bounds only, adaptive Gaussian release noise with a cap `V` on the conditional variance needs `V ≥ R/μ²` (`R` the sum of the squared radii), and independent noise attains it. Verdict: correct in both directions; the exact statement was not found and follows easily from the fixed-covariance result of the source; it is an easy case of the printed question; importance medium at most. The reviewer gives a shorter proof and a formulation without transcript kernels.
 - (S4) The slack for a request that is selected from a reused checkpoint. Verdict: correct; small; not recommended. Not used.
   Final text: theorem 15.18 (`DPLean/Unlearning/AdaptiveReleaseNoise.lean`). Audit of the Lean file: `reviews/opus_scan13_lean_audit_p37_adaptnoise.md`.
+
+## 18. The cost of selecting positions in a private masked decoder (`reviews/opus_scan13_maskselect_check.md`)
+
+- (S2) An exact worst-case formula for the Rényi divergence of one joint draw of `k` of `m` positions, at every order above one. Verdict: correct, and the proof is complete; the case that the source uses (`k = 2`, order two) is already in the library; the general case was not found; importance small to medium. The exact formula is not in Lean.
+- The reviewer added a shorter bound with the factor `min(k, m−k)` and a pointwise constant with its sharpness. Verdict of the reviewer on these: they follow easily; the shorter bound is the most useful form. These two are the Lean file.
+- (S3) Strict concavity of one function for a Gaussian mixture. Verdict: correct in the tests; low importance. Not used.
+- (S4) Which of two testing curves gives the smaller power bound. Verdict: correct in the tests; follows easily; low importance. Not used.
+  Final text: theorem 15.19 (`DPLean/Prediction/SubsetSelectionOrderTwo.lean`). Audit of the Lean file: `reviews/opus_scan13_lean_audit_p38_kselect.md`. The session that wrote the proofs stopped before it wrote the module text; the coordinator wrote that text, and the audit corrected seven places in it.
