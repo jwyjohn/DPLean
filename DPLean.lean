@@ -330,6 +330,7 @@ import DPLean.PostTraining.CentredComparisonScores
 import DPLean.Noise.HiddenGaussianDirection
 import DPLean.DataPipeline.EqualFloorBatches
 import DPLean.Auditing.JointAuditThreshold
+import DPLean.Auditing.RecordPatientAudit
 
 /-!
 # DPLean

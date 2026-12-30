@@ -85,3 +85,12 @@
 - (3) It changes the practical advice. Verdict: no.
 - The reviewer's short case (every batch has the same number of rows) is the only part that was proved.
   Final text: theorem 15.10 (`DPLean/DataPipeline/EqualFloorBatches.lean`). Audit of the Lean file: `reviews/opus_scan13_lean_audit_p28_minlen.md`.
+
+## 11. A record-level and a patient-level guarantee in one audit (`reviews/opus_scan13_recpatient_check.md`)
+
+- (1) The exact ceiling is the optimum of a linear program in histogram variables. Verdict: correct. Not in the Lean file as a general statement.
+- (2) Two patients with two records: the joint ceiling is below both single ceilings exactly when `2E − 1 < H < E²`, for `1 ≤ E ≤ 3`. Verdict: correct; the reviewer extended it to all `E ≥ 1` (upper end `min(E², 4E − 3)`).
+- (3) Six patients: the three exact fractions. Verdict: correct; a simpler bound suffices for the 5% statement.
+- (4) Proposition B.8 of arXiv 2605.21938v1 is not contradicted. Verdict: correct.
+- The reviewer's own cut bound `h^{n−1}·c_k(E)` for all `n` and `k`, and the criterion `H ≤ L_k`. The one-patient constant is known; the note had missed that.
+  Final text: theorem 15.12 (`DPLean/Auditing/RecordPatientAudit.lean`). Audit of the Lean file: `reviews/opus_scan13_lean_audit_p30_recpatient.md`.
