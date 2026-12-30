@@ -10,3 +10,20 @@
 - (D) The two values are equal for `ε ≥ log(p(−C)/q(−C))`. Verdict: correct; this threshold is not the smallest one.
 - (E) No single strategy with one pair of data sets attains the profile at every ε. Verdict: correct with this meaning of "pair"; an abstract dominating pair exists.
   Final text: theorem 15.1 (`DPLean/Selection/TwoAdaptiveDuels.lean`; the review proposes the shorter file name `TwoDuels.lean`, which was not used). Audit of the Lean file: `reviews/opus_scan13_lean_audit_p19_duels.md`.
+
+## 2. A noisy top-m selection on a hidden batch of fixed size (`reviews/opus_scan13_topm_check.md`)
+
+- (a) One round: the least pure parameter is `log E[R(J)]`, where `J` is the hypergeometric number of patient rows in the batch and `R(j)` is the largest ratio of set probabilities for `j` patient rows. Verdict: correct and exact for independent noise with a log-concave distribution function and survival function; with Cauchy noise the formula fails.
+- (b) `T` rounds with fresh batches: `T·log E[R(J)]`. Verdict: correct; basic composition.
+- (c) `T` rounds with one hidden batch: `log E[R(J)^T]`. Verdict: correct; follows easily.
+- (d) Reuse costs strictly more for `T ≥ 2` when `J` is not constant. Verdict: correct; a known effect.
+- (e) A sentence of the scouting note called the result a sharpening of a published method. Verdict: not correct; no paper that the reviewer found uses this variant, so the result does not test or sharpen anything in print. The final text does not make this claim.
+  Final text: theorem 15.2 (`DPLean/Sampling/FixedBatchGroupPure.lean`). Audit of the Lean file: `reviews/opus_scan13_lean_audit_p20_topm.md`.
+
+## 3. The choice of the trained low-rank factor by a score with private curvature (`reviews/opus_scan13_aslora_check.md`)
+
+- (a) Under the reading "noisy gradients, curvature of the private mini-batch, arg-max", the selection step of the method of arXiv 2605.05769v1 is not post-processing; a scalar two-round example gives a selection event with a large gap. Verdict: correct for this reading; the general fact is known.
+- (b) An example with softmax selection and raw scores. Verdict: correct, but outside the analysed part of the source; not used.
+- (c) The reviewer's corrected exact statement: with the score at the start of the round, the probability that the first factor is unchanged is `1/2` without the record and `0` with it when `η·k ≥ 2`. The reviewer notes that the printed formula of the source also fails without any selection at one parameter set of the scouting note, so a test "gap above δ" alone does not blame the selection; the final example does not use the printed formula.
+- (d) Positive results of the reviewer: selection is free when the score uses only released noisy gradients and public curvature; an accounting rule for a clipped and noised curvature vector; the profile of releasing only the noisy choice.
+  Final text: theorem 15.3 (`DPLean/Selection/PrivateCurvatureChoice.lean`). Audit of the Lean file: `reviews/opus_scan13_lean_audit_p21_aslora.md`; it adds that the time at which the score is computed is a choice of the reading, and that the exact value of the example depends on it.

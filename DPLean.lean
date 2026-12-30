@@ -320,6 +320,8 @@ import DPLean.DataPipeline.SuccessiveTokenBatches
 import DPLean.MultiAttribution.FrequencyClippingMechanism
 import DPLean.Sampling.CappedSamplerComparison
 import DPLean.Selection.TwoAdaptiveDuels
+import DPLean.Sampling.FixedBatchGroupPure
+import DPLean.Selection.PrivateCurvatureChoice
 
 /-!
 # DPLean
