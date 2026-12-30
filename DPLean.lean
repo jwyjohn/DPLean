@@ -333,6 +333,7 @@ import DPLean.Auditing.JointAuditThreshold
 import DPLean.Auditing.RecordPatientAudit
 import DPLean.Auditing.RandomHalfAudit
 import DPLean.Auditing.MonotoneLawObstruction
+import DPLean.Auditing.AuditDesignComparison
 
 /-!
 # DPLean

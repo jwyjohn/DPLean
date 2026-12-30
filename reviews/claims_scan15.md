@@ -113,3 +113,10 @@
 - (5) A ceiling for an auditor who reports on some runs only. Verdict: correct; it follows easily by conditioning.
 - The audit of the Lean file corrected one point of the reviewer's report: guessing every patient does not remove the problem (an exact example with `n = r = 4`).
   Final text: theorem 15.14 (`DPLean/Auditing/MonotoneLawObstruction.lean`). Audit of the Lean file: `reviews/opus_scan13_lean_audit_p32_monotone.md`.
+
+## 14. A general symmetrisation theorem and two planning rules (`reviews/opus_scan13_orbitplan_check.md`)
+
+- (A) One finite audit theorem: averaging over a group of symmetries reduces the ceiling over all channels to a finite program in orbit variables. Verdict: correct; the method is known and the formulation is partly known; it gives the finite program only, not the closed forms. Set aside.
+- (C1) A calibration rule for the joint patient and hospital ceiling with perfect guesses (40 against 62 candidates). Verdict: the numbers are correct; the planning message is misleading. Set aside.
+- (C2) The fixed-count design needs fewer candidates than pairs (23 against 124). Verdict: correct for exchange claims only; for add/remove claims the order reverses (62 fair bits against 96 candidates after conversion). The reviewer proposes two comparison inequalities and a statement for all priors.
+  Final text: theorem 15.15 (`DPLean/Auditing/AuditDesignComparison.lean`). Audit of the Lean file: `reviews/opus_scan13_lean_audit_p33_designs.md`; the audit added the theorem `split_ge_bits`.

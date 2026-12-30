@@ -88,7 +88,8 @@ secret on a product space. A fixed count of included patients lies outside that
 independence hypothesis. The two patient example concerns using the binomial bound
 outside its hypotheses. Appendix A of arXiv 2305.08846v1 is the natural comparison.
 It includes one example of each pair, with independent choices across the pairs, and
-uses replacement privacy. Random half splits
+uses replacement privacy. The two designs are compared for perfect guesses in
+`AuditDesignComparison.lean`. Random half splits
 appear in arXiv 2506.15349v1 and arXiv 2507.15836v1.
 
 For δ = 0 the tilt is the ordinary Fisher noncentral hypergeometric law. Perfect
