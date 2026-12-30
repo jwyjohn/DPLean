@@ -60,8 +60,8 @@ increases this length. One ranking therefore suffices for that pattern at all bu
 
 The equalities for the fit use the full scores. Centring can reduce the cost.
 For a star with 3 comparisons on 4 vertices, the cost of the full vector is `6 / l`. After
-centring it is at most `4 / l`: the least L1 norm of the shift plus a constant vector, divided
-by `l` (numerical, largest value over all label changes).
+centring it is exactly `4 / l`: see `CentredScores.centredLaw_pure_iff` and
+`CentredScores.balancedCut_full_star` in `CentredComparisonScores.lean`.
 Ranks alone inherit the upper bound. The results do not cover adaptive schedules,
 private assignments or changes of presence.
 

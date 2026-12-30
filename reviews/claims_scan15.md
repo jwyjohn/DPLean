@@ -63,3 +63,17 @@
 - (5) "A printed theorem needs independent secrets." Verdict: correct, and it is the printed hypothesis; it is not an error of that paper. The final text says so.
 - The reviewer's own numerical finding: the bound for independent secrets, used with the add/remove parameter, can be exceeded in a design of fixed size when few patients are named. The Lean file proves this for two patients; the larger examples are numerical.
   Final text: theorem 15.7 (`DPLean/Auditing/FixedCountAudit.lean`). Audit of the Lean file: `reviews/opus_scan13_lean_audit_p26_fixedaudit.md`.
+
+## 8. Centred scores from pairwise comparisons (`reviews/opus_scan13_centred_check.md`)
+
+- (A) For a fixed public schedule, the release of the centred scores is pure `ε`-DP iff `B/l ≤ ε`, with `B` the balanced cut. Verdict: correct and exact, for every schedule, every positive penalty, both parities and repeated pairs; partly known; the graph formula was not found.
+- (B) For the ranking alone, `B/l` is the least bound that holds for all public backgrounds. Verdict: correct as a supremum over schedules with repeated pairs. The reviewer adds four facts that the scouting note lacked: for a fixed finite schedule the ranking costs strictly less; the supremum needs repeated pairs; most units gain nothing; the saving factor is below 2. The final text and the Lean file contain all four.
+  Final text: theorem 15.8 (`DPLean/PostTraining/CentredComparisonScores.lean`). Audit of the Lean file: `reviews/opus_scan13_lean_audit_p27_centred.md`.
+
+## 9. A hidden direction in one step of zeroth-order private training (`reviews/opus_scan13_hiddendir_check.md`)
+
+- (1) The hidden and the public profile are equal iff `|k/2 − εσ²/k| ≤ m`. Verdict: correct and exact for one step, one Gaussian direction, any dimension, zero replacement, when the clipped coefficients may depend on the direction (they are finite differences). For coefficients that are constants the claim is false: then hiding is always strictly better. The Lean file states the first form and says so.
+- (2) Strictness outside the interval. Verdict: correct; the reviewer gives a second proof.
+- (3) A direction that is uniform on a sphere, or a Rademacher direction, gives no gain at all. Verdict: correct. Not in the Lean file and not in the final text.
+- Prior art: the threshold was not found; the general question is a printed open question with a positive answer for several steps; the sufficient half follows easily.
+  Final text: theorem 15.9 (`DPLean/Noise/HiddenGaussianDirection.lean`). Audit of the Lean file: `reviews/opus_scan13_lean_audit_p25_hiddendir.md`.

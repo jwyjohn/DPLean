@@ -326,6 +326,8 @@ import DPLean.Auditing.JointPatientHospitalAudit
 import DPLean.Selection.BinaryTeacherVote
 import DPLean.Sampling.ProjectedAdapterMerge
 import DPLean.Auditing.FixedCountAudit
+import DPLean.PostTraining.CentredComparisonScores
+import DPLean.Noise.HiddenGaussianDirection
 
 /-!
 # DPLean
