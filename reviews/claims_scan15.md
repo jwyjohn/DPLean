@@ -36,3 +36,20 @@
 - (4) The numbers. Verdict: all rebuilt.
 - (5) Statements on copies of a record and on guesses that disagree. Verdict: correct as stated; not used in the final text.
   Final text: theorem 15.4 (`DPLean/Auditing/JointPatientHospitalAudit.lean`). Audit of the Lean file: `reviews/opus_scan13_lean_audit_p23_jointaudit.md`.
+
+## 5. Binary teacher votes with Gaussian noise (`reviews/opus_scan13_binvote_check.md`)
+
+- (A) The expression printed as equation (2) in Section 3.2 of arXiv 2605.26802v1 is below the true Rényi divergence of the released label at `k = 8`, `σ = 1`. Verdict: correct for these parameters and the stated reading; not found elsewhere; follows easily, because the expression has the form of a bound for pure-DP mechanisms.
+- (B) For one query the converted charge is below 3 while `ε = 3` needs a larger `δ`. Verdict: correct.
+- (C) A statement on the release of the exact data-dependent charge. Verdict: correct under two conditions; the danger is known. It is not in the Lean file; the final text says that the publication of the charge is outside the proofs.
+- (D) A statement on a theorem of another preprint. Verdict: the arithmetic is correct but the reading is not fair. Not used; this repository makes no statement about it.
+- (E) The reviewer's own addition: the failure also occurs at a tied vote for all large `σ` and each order from 7. Verdict: derived and checked numerically. The Lean file proves it for every real order above `2π`.
+  Final text: theorem 15.5 (`DPLean/Selection/BinaryTeacherVote.lean`). Audit of the Lean file: `reviews/opus_scan13_lean_audit_p22_binvote.md`.
+
+## 6. A federated merge of low-rank updates by projection (`reviews/opus_scan13_fedgsa_check.md`)
+
+- (1a) For the projected merge after one full-batch step, the supremum of the profile is the Gaussian profile at `√(Σ k_i²)/σ`. Verdict: correct as a supremum over data and public sizes, for all positive public weights; not found as stated; the upper bound follows easily. The reviewer also argues that the value is not attained for `K ≥ 2`; this argument is not in Lean and was not audited, and the final text makes no statement about attainment.
+- (1b) The arithmetic mean has the parameter `Σ k_i/(σ√K)`. Verdict: correct; known, and the library has a more general form.
+- (1c) The projected merge costs strictly more exactly when the counts differ. Verdict: correct for the worst case at equal noise and equal weights. The audit of the Lean file adds that the comparison does not hold for weights proportional to the counts; the final text says so.
+- (2) The inequality printed in Theorem 1, equation (18), of arXiv 2608.03267v1 fails under the stated reading. Verdict: correct for that reading (one universal constant, noise on the sum, final factors observed), with `K` large; not shown for the other readings; partly known.
+  Final text: theorem 15.6 (`DPLean/Sampling/ProjectedAdapterMerge.lean`). Audit of the Lean file: `reviews/opus_scan13_lean_audit_p24_fedgsa.md`.

@@ -323,6 +323,8 @@ import DPLean.Selection.TwoAdaptiveDuels
 import DPLean.Sampling.FixedBatchGroupPure
 import DPLean.Selection.PrivateCurvatureChoice
 import DPLean.Auditing.JointPatientHospitalAudit
+import DPLean.Selection.BinaryTeacherVote
+import DPLean.Sampling.ProjectedAdapterMerge
 
 /-!
 # DPLean
