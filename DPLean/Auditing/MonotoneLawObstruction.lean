@@ -39,6 +39,16 @@ Monotonicity means that these per-pattern probabilities decrease weakly with the
   below five percent, but the release of `ten_witness` satisfies both guarantees and
   is rejected with probability `1001/20000`. This example uses six guesses for ten
   patients and a hospital guarantee with slack.
+* `full_witness` takes `n = r = 4`, patient privacy `(log 4, 0)` and hospital
+  privacy `(log (5/4), 2/5)`. The law `fullLaw` gives weights `(300,75,29,29,60)/950`.
+  Success is `6/19`. By `full_nonmonotone` the last weight exceeds the preceding
+  one and `71/230 < 6/19`. Under both guarantees `full_monotone_bound` gives
+  `q 0 ≤ 71/230` for every monotone pattern law. The proof uses `q 0 ≤ 4 * q 1` from
+  patient privacy. For hospital privacy it compares the all-zero and all-one inputs
+  on the event that at most one guess is a one.
+  By `full_monotone_attained` the monotone law `(284,71,32,32,32)/920` reaches
+  `71/230`. By `full_root`, `jointCeil 4 (log 4) (log (5/4)) 0 (2/5) = 528/1295`
+  and `fullLaw 0 ≤ 528/1295`.
 * `report_upper` takes a finite patient type of size `n`, `1 ≤ r ≤ n`, `ε, δ ≥ 0`,
   real `η`, patient privacy `(ε,δ)` and pure hospital privacy `η`. The release has
   probability laws on any measurable space. The guessing function has measurable
@@ -80,21 +90,26 @@ The library's reduction to monotone laws for a single trade-off function stays
 valid when neighbours differ in one secret (`exists_monotone_feasible` and
 `exists_mechanism_of_monotone`). It can fail when neighbours differ in several
 secrets and group privacy has slack. In this setting a search over monotone laws
-alone can give an invalid audit ceiling. The examples in Lean guess only some of
-the secrets. Guessing every secret does not remove the problem. Exact arithmetic
-outside Lean gives a case with `n = r = 4`, `exp ε = 4`, `δ = 0`, `exp η = 5/4`,
-`b = 2/5`. Monotone laws reach at most `71/230`, and the law
-`(300,75,29,29,60)/950` reaches `6/19`. The bound of `joint_approx_upper` holds there.
+alone can give an invalid audit ceiling. For four patients, `full_witness`,
+`full_nonmonotone` and `full_monotone_bound` prove this in Lean even when the
+auditor guesses every secret. The example satisfies the bound of
+`joint_approx_upper` by `full_root`. For this example `full_monotone_attained`
+proves in Lean that the monotone bound is attained. For the two examples with
+partial guessing, attainment of the monotone bounds is not in Lean.
 With pure hospital privacy the attaining law of `joint_audit_attained` is monotone,
 so `joint_audit_upper` and `joint_audit_attained` are unaffected. We do not prove
-attainment for the reporting bound. The theorems also do not say that the two
-monotone bounds are attained, and they do not give the unrestricted optima.
+attainment for the reporting bound. The theorems do not give the optimum over all
+pattern laws for any of the three examples. For the full guessing example they give
+only that this optimum is at least `6/19`.
 
 ## Numerical comparisons (not in Lean)
 
 Under the guarantees of `four_witness` the optimum over all pattern laws is `10/27`.
 Under those of `ten_witness` it is `43022/859125`, about `0.050077`. The bounds
-`11/30` and `931/19050` are attained by monotone laws.
+`11/30` and `931/19050` are attained by monotone laws. Under the guarantees of
+`full_witness` the optimum over all pattern laws is `6/19`, attained by `fullLaw`.
+With the hospital guarantee alone, monotone laws reach `29/65`. So the bound
+`71/230` needs the patient guarantee.
 For `n = r = 4`, `exp ε = 3`, `δ = 0`, `exp η = 4`, `b = 3/10`, the numerical
 root is `1161/3670` and the numerical optimum is `3/10`.
 The following numerical results compare unrestricted and monotone pattern laws
@@ -599,6 +614,112 @@ theorem ten_monotone_bound (q : ℕ → ℝ) (hq : ∀ i ≤ 6, 0 ≤ q i)
     hmono (Set.mem_Iic.mpr hi) (Set.mem_Iic.mpr (le_refl 6)) hi
   norm_num [exp_log, sum_range_succ, Nat.choose] at h₀ h₁ h hm
   exact ⟨by linarith [ht 3 (by decide), ht 4 (by decide), ht 5 (by decide)], by norm_num⟩
+
+private def fullWeights : ℕ → ℕ
+  | 0 => 300
+  | 1 => 75
+  | 2 => 29
+  | 3 => 29
+  | _ => 60
+
+/-- The per-pattern masses when all four patients are guessed. -/
+def fullLaw (i : ℕ) : ℝ := fullWeights i / (950 : ℝ)
+
+theorem full_witness :
+    ∃ M : (Fin 4 → Bool) → Measure (Fin 4 → Option Bool),
+      M = patternChannel 4 4 fullLaw ∧ (∀ u, IsProbabilityMeasure (M u)) ∧
+      SecretDP (log 4) 0 M ∧ HospitalApproxDP (log (5/4)) (2/5) M ∧
+      (∀ u, ∀ᵐ g ∂(M u), guessCount g = 4) ∧ auditPower M id 4 = 6/19 := by
+  refine ⟨patternChannel 4 4 fullLaw, rfl, ?_⟩
+  have h := certify_pattern (by decide : 4 ≤ 4) fullWeights (s := 950)
+    (a := 4) (c := 5) (t := 1) (p := 4) (m := 1520) (b := 2/5)
+    (ε := log 4) (η := log (5/4)) (by decide) (by decide) (by decide)
+    (by norm_num [exp_log]) (by norm_num [exp_log]) (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) (by norm_num [Nat.choose])
+  simp only [Nat.cast_ofNat, show (fullWeights 0 : ℝ) / 950 = 6/19 by
+    norm_num [fullWeights]] at h
+  exact h
+
+theorem full_nonmonotone : fullLaw 3 < fullLaw 4 ∧ (71 : ℝ)/230 < fullLaw 0 := by
+  norm_num [fullLaw, fullWeights]
+
+private lemma full_hospital_ball (hq : ∀ i ≤ 4, 0 ≤ q i)
+    (hh : HospitalApproxDP η b (patternChannel 4 4 q)) :
+    q 0 + 4 * q 1 ≤ exp η * (q 4 + 4 * q 3) + b := by
+  let u : Fin 4 → Bool := fun _ => false
+  let v : Fin 4 → Bool := fun _ => true
+  let A := {g | #(wrongBits u g) ≤ 1}
+  have he (x : Fin 4 → Bool) (f : ℕ → ℕ)
+      (h : ∀ g, guessCount g = 4 → #(wrongBits x g) = f #(wrongBits u g)) :
+      (patternChannel 4 4 q x).real A = q (f 0) + 4 * q (f 1) := by
+    unfold A
+    rw [pattern_event hq]
+    refine Eq.trans ?_ ((pattern_total (le_refl 4) u
+      (fun j => if j ≤ 1 then q (f j) else 0)).trans (by
+        norm_num [sum_range_succ, Nat.choose]))
+    refine sum_congr rfl fun g _ => ?_
+    by_cases hg : guessCount g = 4
+    · simp [patternWeight, hg, h g hg]
+    · simp [patternWeight, hg]
+  have hu := he u id fun _ _ => rfl
+  have hv := he v (fun i => 4 - i) (by
+    intro g hg
+    have ht (s : Finset (Fin 4)) : s \ univ = ∅ :=
+      sdiff_eq_empty_iff_subset.mpr (subset_univ s)
+    simpa [u, v, ht, show #(patternBits g) = 4 from hg] using shifted_count u v g)
+  have h := hh u v A (by trivial)
+  rw [hu, hv] at h
+  exact h
+
+theorem full_monotone_bound (q : ℕ → ℝ) (hq : ∀ i ≤ 4, 0 ≤ q i)
+    (hm : ∑ i ∈ range 5, (Nat.choose 4 i : ℝ) * q i = 1) (hmono : AntitoneOn q (Set.Iic 4))
+    (hp : SecretDP (log 4) 0 (patternChannel 4 4 q))
+    (hh : HospitalApproxDP (log (5/4)) (2/5) (patternChannel 4 4 q)) :
+    q 0 ≤ 71/230 := by
+  have h₀ := patient_step (by decide) hq hp (by decide : 0 < 4)
+  have h := full_hospital_ball hq hh
+  have h₃ : q 3 ≤ q 2 := hmono (by decide) (by decide) (by decide)
+  have h₄ : q 4 ≤ q 3 := hmono (by decide) (by decide) (by decide)
+  norm_num [exp_log, sum_range_succ, Nat.choose] at h₀ h hm
+  linear_combination (25/138) * hm + (22/69) * h + (1/2) * h₀ + (25/23) * h₃ + (5/23) * h₄
+
+theorem full_root :
+    jointCeil 4 (log 4) (log (5/4)) 0 (2/5) = 528/1295 ∧ fullLaw 0 ≤ 528/1295 := by
+  refine ⟨?_, by norm_num [fullLaw, fullWeights]⟩
+  apply (jointCeil_unique 4 (log 4) (log (5/4)) le_rfl (by norm_num : (0 : ℝ) ≤ 2/5)).unique
+    (jointCeil_spec _ _ _ le_rfl (by norm_num))
+  constructor
+  · norm_num [Set.mem_Icc]
+  · norm_num [jointPhi, sum_range_succ, Nat.choose, exp_log, max_def]
+
+private def fullMonoWeights : ℕ → ℕ
+  | 0 => 284
+  | 1 => 71
+  | _ => 32
+
+theorem full_monotone_attained :
+    ∃ q : ℕ → ℝ, (∀ i ≤ 4, 0 ≤ q i) ∧ (∑ i ∈ range 5, (Nat.choose 4 i : ℝ) * q i) = 1 ∧
+      AntitoneOn q (Set.Iic 4) ∧ q 0 = 71/230 ∧
+      let M := patternChannel 4 4 q
+      (∀ u, IsProbabilityMeasure (M u)) ∧ SecretDP (log 4) 0 M ∧
+      HospitalApproxDP (log (5/4)) (2/5) M ∧
+      (∀ u, ∀ᵐ g ∂(M u), guessCount g = 4) ∧ auditPower M id 4 = 71/230 := by
+  refine ⟨fun i => (fullMonoWeights i : ℝ) / 920, fun _ _ => by positivity,
+    ?_, ?_, by norm_num [fullMonoWeights], ?_⟩
+  · norm_num [sum_range_succ, Nat.choose, fullMonoWeights]
+  · intro i hi j hj hij
+    have hw : ∀ a b : Fin 5, a.val ≤ b.val → fullMonoWeights b ≤ fullMonoWeights a := by
+      decide +kernel
+    apply div_le_div_of_nonneg_right _ (by norm_num)
+    exact Nat.cast_le.mpr (hw ⟨i, Nat.lt_succ_of_le hi⟩ ⟨j, Nat.lt_succ_of_le hj⟩ hij)
+  · have h := certify_pattern (by decide : 4 ≤ 4) fullMonoWeights (s := 920)
+      (a := 4) (c := 5) (t := 1) (p := 4) (m := 1472) (b := 2/5)
+      (ε := log 4) (η := log (5/4)) (by decide) (by decide) (by decide)
+      (by norm_num [exp_log]) (by norm_num [exp_log]) (by decide +kernel) (by decide +kernel)
+      (by decide +kernel) (by norm_num [Nat.choose])
+    simp only [Nat.cast_ofNat, show (fullMonoWeights 0 : ℝ) / 920 = 71/230 by
+      norm_num [fullMonoWeights]] at h
+    exact h
 
 section Reporting
 

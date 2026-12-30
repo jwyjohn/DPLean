@@ -111,7 +111,7 @@
 - (3) A calculation restricted to error laws that are monotone in the number of errors can be invalid. Verdict: true; the cause is a group-level guarantee with slack, and one such guarantee is enough. The reviewer gives exact rational examples.
 - (4) The library's bound for an approximate hospital guarantee needs its hypothesis `r = n`. Verdict: true; the same formula fails for `r < n`.
 - (5) A ceiling for an auditor who reports on some runs only. Verdict: correct; it follows easily by conditioning.
-- The audit of the Lean file corrected one point of the reviewer's report: guessing every patient does not remove the problem (an exact example with `n = r = 4`).
+- The audit of the Lean file corrected one point of the reviewer's report: guessing every patient does not remove the problem (an exact example with `n = r = 4`). This example was put into Lean afterwards (`full_witness`, `full_monotone_bound`, `full_monotone_attained`); audit of the extension: `reviews/opus_scan13_lean_audit_p34_fullguess.md`.
   Final text: theorem 15.14 (`DPLean/Auditing/MonotoneLawObstruction.lean`). Audit of the Lean file: `reviews/opus_scan13_lean_audit_p32_monotone.md`.
 
 ## 14. A general symmetrisation theorem and two planning rules (`reviews/opus_scan13_orbitplan_check.md`)
