@@ -103,3 +103,13 @@
 - (d) A printed remark about a random half and a pair design. Verdict: the arithmetic is correct; the reading and its limits are in the report, and the final text uses the reviewer's wording.
 - The reviewer's own additions: the value `δ + (1 − δ)/∏ Z_j` for full recovery with `δ > 0`, a conditioning correction, and a matching drawn after training.
   Final text: theorem 15.13 (`DPLean/Auditing/RandomHalfAudit.lean`). Audit of the Lean file: `reviews/opus_scan13_lean_audit_p31_halfsplit.md`.
+
+## 13. The joint audit under two Gaussian guarantees, and monotone error laws (`reviews/opus_scan13_jointgdp_check.md`)
+
+- (1) A finite rule and a root rule for the joint ceiling under two trade-off guarantees. Verdict: correct as computed; the root rule has numerical support only. Not in Lean.
+- (2) The numbers of the scouting note. Verdict: reproduced.
+- (3) A calculation restricted to error laws that are monotone in the number of errors can be invalid. Verdict: true; the cause is a group-level guarantee with slack, and one such guarantee is enough. The reviewer gives exact rational examples.
+- (4) The library's bound for an approximate hospital guarantee needs its hypothesis `r = n`. Verdict: true; the same formula fails for `r < n`.
+- (5) A ceiling for an auditor who reports on some runs only. Verdict: correct; it follows easily by conditioning.
+- The audit of the Lean file corrected one point of the reviewer's report: guessing every patient does not remove the problem (an exact example with `n = r = 4`).
+  Final text: theorem 15.14 (`DPLean/Auditing/MonotoneLawObstruction.lean`). Audit of the Lean file: `reviews/opus_scan13_lean_audit_p32_monotone.md`.

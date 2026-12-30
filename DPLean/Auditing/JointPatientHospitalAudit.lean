@@ -959,7 +959,9 @@ theorem joint_audit_attained (hε : 0 ≤ ε) (hη : 0 ≤ η) (hδ : 0 ≤ δ)
     field_simp
 
 /-- The bound for a hospital slack `b`. All patients are audited and the threshold
-is their number. Attainment under this guarantee is not proved. -/
+is their number. Attainment under this guarantee is not proved. The same formula
+fails as an upper bound when fewer patients are guessed: see
+`MonotoneObstruction.partial_exceeds_root` in `MonotoneLawObstruction.lean`. -/
 theorem joint_approx_upper (hε : 0 ≤ ε) (hδ : 0 ≤ δ) (hb : 0 ≤ b)
     (M : (ι → Bool) → Measure Ω) [∀ u, IsProbabilityMeasure (M u)]
     (hp : SecretDP ε δ M)
