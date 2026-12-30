@@ -94,3 +94,12 @@
 - (4) Proposition B.8 of arXiv 2605.21938v1 is not contradicted. Verdict: correct.
 - The reviewer's own cut bound `h^{n−1}·c_k(E)` for all `n` and `k`, and the criterion `H ≤ L_k`. The one-patient constant is known; the note had missed that.
   Final text: theorem 15.12 (`DPLean/Auditing/RecordPatientAudit.lean`). Audit of the Lean file: `reviews/opus_scan13_lean_audit_p30_recpatient.md`.
+
+## 12. Fixed quotas in several hospitals, and a random half (`reviews/opus_scan13_strata_check.md`)
+
+- (a) The product ceiling for several hospitals with fixed quotas, `δ = 0`, all guesses correct. Verdict: correct; partly known (a graph-distance argument); for one hospital it is the fixed-count theorem. Set aside as a file of its own.
+- (b) The numbers of the scouting note. Verdict: reproduced.
+- (c) The placement of the guesses can change a 5% decision. Verdict: true; the reviewer gives an example.
+- (d) A printed remark about a random half and a pair design. Verdict: the arithmetic is correct; the reading and its limits are in the report, and the final text uses the reviewer's wording.
+- The reviewer's own additions: the value `δ + (1 − δ)/∏ Z_j` for full recovery with `δ > 0`, a conditioning correction, and a matching drawn after training.
+  Final text: theorem 15.13 (`DPLean/Auditing/RandomHalfAudit.lean`). Audit of the Lean file: `reviews/opus_scan13_lean_audit_p31_halfsplit.md`.

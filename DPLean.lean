@@ -331,6 +331,7 @@ import DPLean.Noise.HiddenGaussianDirection
 import DPLean.DataPipeline.EqualFloorBatches
 import DPLean.Auditing.JointAuditThreshold
 import DPLean.Auditing.RecordPatientAudit
+import DPLean.Auditing.RandomHalfAudit
 
 /-!
 # DPLean
