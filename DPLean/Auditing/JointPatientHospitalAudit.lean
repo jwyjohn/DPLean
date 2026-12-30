@@ -67,7 +67,8 @@ pure `η` is proved independently for the same release and background data.
 A hospital guarantee from patient group privacy gives no independent evidence.
 For `δ = 0` that argument gives `H = E^n ≥ E^r`, so the joint value equals `p`.
 Attainment for approximate hospital privacy is not proved. The joint problem
-with a threshold below `r` remains open in this library.
+with a threshold below `r` and a pure hospital guarantee is in
+`JointAuditThreshold.lean` (`JointThreshold.joint_threshold_attained`).
 
 Numerical, not in Lean. Every patient is guessed and some errors are allowed,
 so these cases are outside the theorems of this file. At five percent with pure

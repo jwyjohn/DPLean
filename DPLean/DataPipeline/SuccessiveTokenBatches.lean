@@ -62,7 +62,7 @@ in `TokenBudgetLoader` do not cover. For fixed `1 < L ≤ W` and `C > 0`, the ra
 slots have a smaller bound than two full batches. The bound for `ℓ > 1`
 need not be attained. With `ℓ = L = 2, W = 4, T = 2`, each cut passes at
 most one row, so the squared coefficient is at most `8`, against `13`
-from the bound (numerical).
+from the bound (`EqualFloorBatches.equalFloor_strict` in `EqualFloorBatches.lean`).
 
 The formula is unsafe for padded cost, longest length times row count.
 With `W = 6, L = 3, T = 1`, inserting a leading row of length three before
@@ -576,7 +576,8 @@ theorem slot_gdp_iff [Nontrivial E] (hL : 1 ≤ L) (hW : L ≤ W) (hC : 0 < C)
 end Gaussian
 
 /-- For a positive minimum length the displacement bound uses integer division.
-Attainment can fail for `ℓ > 1` (not in Lean). -/
+Attainment can fail for `ℓ > 1`: see `EqualFloorBatches.equalFloor_strict` in
+`EqualFloorBatches.lean`. -/
 theorem slot_min_sens [NormedAddCommGroup E] [NormedSpace ℝ E] {C : ℝ}
     (hℓ : 0 < ℓ) (W L T : ℕ) (hC : 0 ≤ C) :
     Sens (TokenAdj (E := E) ℓ L)

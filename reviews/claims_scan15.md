@@ -31,7 +31,7 @@
 ## 4. A joint patient and hospital audit in one run (`reviews/opus_scan13_jointaudit_check.md`)
 
 - (1) The ceiling for the event that all `r` guesses are correct, as the root of one equation. Verdict: correct; for `δ = 0` known in essence, for `δ > 0` not found.
-- (2) A formula for a general threshold (some errors allowed). Verdict: the formula and the upper bound are correct; the attainment proof of the scouting note had one gap, which the reviewer repaired. This claim is not in the Lean file; the final text says that the general threshold is not in Lean.
+- (2) A formula for a general threshold (some errors allowed). Verdict: the formula and the upper bound are correct; the attainment proof of the scouting note had one gap, which the reviewer repaired. This claim was proved later in a file of its own: theorem 15.11 (`DPLean/Auditing/JointAuditThreshold.lean`), with a pure hospital guarantee. Audit of that file: `reviews/opus_scan13_lean_audit_p29_jointthreshold.md`.
 - (3) The comparison with the two single tests. Verdict: correct; follows easily from (1).
 - (4) The numbers. Verdict: all rebuilt.
 - (5) Statements on copies of a record and on guesses that disagree. Verdict: correct as stated; not used in the final text.
@@ -77,3 +77,11 @@
 - (3) A direction that is uniform on a sphere, or a Rademacher direction, gives no gain at all. Verdict: correct. Not in the Lean file and not in the final text.
 - Prior art: the threshold was not found; the general question is a printed open question with a positive answer for several steps; the sufficient half follows easily.
   Final text: theorem 15.9 (`DPLean/Noise/HiddenGaussianDirection.lean`). Audit of the Lean file: `reviews/opus_scan13_lean_audit_p25_hiddendir.md`.
+
+## 10. Successive token-budget batches with a minimum row length (`reviews/opus_scan13_minlen_check.md`)
+
+- (1) A two-branch recursion is the exact, attained L2 sensitivity for all integers `1 ≤ ℓ ≤ L ≤ W`, `T ≥ 1`. Verdict: correct (checked by hand and by search). Not in Lean; the final text names it only as a checked formula.
+- (2) The example with 38.6% less noise. Verdict: the number is correct, the case is not typical, and the comparison is with the library's own bound.
+- (3) It changes the practical advice. Verdict: no.
+- The reviewer's short case (every batch has the same number of rows) is the only part that was proved.
+  Final text: theorem 15.10 (`DPLean/DataPipeline/EqualFloorBatches.lean`). Audit of the Lean file: `reviews/opus_scan13_lean_audit_p28_minlen.md`.

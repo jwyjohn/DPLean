@@ -328,6 +328,8 @@ import DPLean.Sampling.ProjectedAdapterMerge
 import DPLean.Auditing.FixedCountAudit
 import DPLean.PostTraining.CentredComparisonScores
 import DPLean.Noise.HiddenGaussianDirection
+import DPLean.DataPipeline.EqualFloorBatches
+import DPLean.Auditing.JointAuditThreshold
 
 /-!
 # DPLean
