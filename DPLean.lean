@@ -319,6 +319,7 @@ import DPLean.Prediction.IndividualFilterRetrieval
 import DPLean.DataPipeline.SuccessiveTokenBatches
 import DPLean.MultiAttribution.FrequencyClippingMechanism
 import DPLean.Sampling.CappedSamplerComparison
+import DPLean.Selection.TwoAdaptiveDuels
 
 /-!
 # DPLean
